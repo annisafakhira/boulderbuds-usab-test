@@ -113,6 +113,7 @@ function refreshLayer(lay){
   for(const el of lay.dyn){ const t=el._t; if(el._altKey!==undefined) continue; if(t.vv) el.style.display=truthy(val(t.vv))?el._disp:'none'; if(t.cv) setText(el,fmt(val(t.cv))); }
   for(const el of lay.dyn){ if(el._altKey!==undefined&&el._t.cv) setText(el,fmt(val(el._t.cv))); }
   for(const el of lay.timed){ if(!el._sched&&isShown(el,lay)) schedule(el,lay); }
+  layoutInputs(lay);
 }
 function isShown(el,lay){ let n=el; while(n&&n!==lay.el){ if(n.style&&n.style.display==='none') return false; n=n.parentElement; } return !!n; }
 function schedule(el,lay){ el._sched=true; for(const r of el._timer){ const id=setTimeout(()=>{ if(!lay.alive||!isShown(el,lay)){ el._sched=false; return; } run(r.ac,el,lay); },(r.tr.timeout||0)*1000); lay.tids.push(id); } }
@@ -124,7 +125,89 @@ function mount(f,isOv){ const lay={f,dyn:[],alts:[],timed:[],tids:[],alive:true}
   const el=build(f,null,lay); el.style.position='absolute'; el.style.left=((390-f.w)/2)+'px'; el.style.top=((844-f.h)/2)+'px';
   if(!isOv) { el.style.left='0'; el.style.top='0'; }
   if(isOv&&f.ov&&f.ov.bi==='CLOSE_ON_CLICK_OUTSIDE') wrap.addEventListener('click',e=>{ if(e.target===wrap){ closeTop(); P.on('close',{}); } });
-  wrap.appendChild(el); lay.el=wrap; lay.fe=el; P.root.appendChild(wrap); refreshLayer(lay); return lay; }
+  wrap.appendChild(el); lay.el=wrap; lay.fe=el; P.root.appendChild(wrap); refreshLayer(lay); setupInputs(lay); return lay; }
+
+/* ---------- kolom yang bisa diketik sungguhan ---------- */
+P.typed={};
+const RULE={ email:v=>/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim()), sandi:v=>v.length>=8, any:v=>v.trim().length>0 };
+const kindOf=n=>/Sandi/.test(n)?'sandi':/Email/.test(n)?'email':'any';
+const named=(root,n)=>{ const o=[]; (function w(e){ for(const c of e.children){ if(c._t&&c._t.n===n) o.push(c); w(c); } })(root); return o; };
+const textIn=e=>{ let r=null; (function w(x){ if(r) return; if(x._inn){ r=x; return; } for(const c of x.children) w(c); })(e); return r; };
+const shown=e=>e&&e.style.display!=='none';
+function written(acts,o){ for(const a of acts||[]){ if(a.type==='SET_VARIABLE'&&a.variableId) o.add(a.variableId); if(a.type==='CONDITIONAL') a.conditionalBlocks.forEach(b=>written(b.actions,o)); } return o; }
+function mkInput(tag,src,ph,cls){ const i=document.createElement(tag); i.className='ty'+(cls?' '+cls:''); i.autocomplete='off'; i.spellcheck=false; i.setAttribute('autocorrect','off');
+  if(src){ const s=src.style; i.style.fontFamily=s.fontFamily; i.style.fontSize=s.fontSize; i.style.fontWeight=s.fontWeight; i.style.lineHeight=s.lineHeight; }
+  if(ph!=null) i.placeholder=ph; return i; }
+function place(i,host,anchor,pad){ let x=0,y=0,e=anchor; while(e&&e!==host){ x+=e.offsetLeft; y+=e.offsetTop; e=e.offsetParent; }
+  pad=pad||[0,0,0,0]; i.style.left=(x+pad[3])+'px'; i.style.top=(y+pad[0])+'px'; i.style.width=(anchor.offsetWidth-pad[1]-pad[3])+'px'; i.style.height=(anchor.offsetHeight-pad[0]-pad[2])+'px'; }
+function hostOf(e){ let h=e.parentElement; while(h&&h.style.display==='contents') h=h.parentElement; return h; }
+function tapInfo(i){ P.on('tap',{hit:true,name:i._name,screen:P.cur()}); }
+function setupInputs(lay){ lay.inputs=[]; lay.hide=[]; const code=lay.f.n.split(' ')[0], fe=lay.fe;
+  /* 1. kolom formulir (komponen Input_* dengan varian Default/Focus/Valid/Error) */
+  for(const w of lay.alts){ const t=w._alt; if(!/^Input_/.test(t.n||'')||t.k!=='v') continue;
+    const opts=w._opts, vid=t.v, keys=Object.keys(opts), acts=((opts[keys[0]]._click||[])[0]||{}).ac||[];
+    const wr=written(acts,new Set()); wr.delete(vid);
+    const field=k=>opts[k]&&named(opts[k],'Field')[0], val=k=>field(k)&&textIn(field(k));
+    const def=val('Default')||val(keys[0]), fil=val('Filled')||def;
+    const h0=Math.min(...keys.map(k=>opts[k]._t.h||999));
+    for(const k of keys){ const o=opts[k]; o._click=null; o.classList.remove('rx'); o._tyW=w; const v=val(k); if(v) v.style.visibility='hidden';
+      /* pesan error tidak mendorong elemen di bawahnya: tinggi kolom tetap, pesan diletakkan di celah bawah */
+      if(o._t.h>h0){ o.style.height=h0+'px'; o.style.overflow='visible'; for(const hp of named(o,'Helper')){ hp.style.position='absolute'; hp.style.left='0'; hp.style.top=(h0+1)+'px'; } } }
+    const kind=kindOf(t.n), key=code+'|'+t.n;
+    const i=mkInput('input',def&&def._inn,def?def._inn.textContent:'');
+    i.type=kind==='sandi'?'password':kind==='email'?'email':'text'; if(kind==='email'){ i.inputMode='email'; i.autocapitalize='off'; }
+    i.style.color=fil?fil._inn.style.color:''; if(def) i.style.setProperty('--ph',def._inn.style.color);
+    i._name=t.n; i.value=P.typed[key]||''; w._ty=i;
+    const host=hostOf(w); host.appendChild(i);
+    let focused=false;
+    const sync=async()=>{ const v=i.value; P.typed[key]=v; const ok=RULE[kind](v);
+      wr.forEach(id=>{ delete P.rt[id]; });
+      if(ok){ for(const a of acts) await act(a,i,lay); }
+      P.rt[vid]=focused?'Focus':ok?'Valid':v?'Filled':'Default';
+      refreshAll(); P.on('change',{}); };
+    i.addEventListener('focus',()=>{ focused=true; sync(); });
+    i.addEventListener('blur',()=>{ focused=false; sync(); });
+    i.addEventListener('input',sync);
+    i.addEventListener('keydown',e=>{ if(e.key==='Enter') i.blur(); });
+    lay.inputs.push({i,pos:()=>{ const vis=keys.map(k=>opts[k]).find(shown); const f=vis&&named(vis,'Field')[0]; if(f){ place(i,host,f,[0,36,0,14]); i.style.display=''; } else i.style.display='none'; }});
+  }
+  /* 2. kotak kode undangan (6 karakter) */
+  for(const box of named(fe,'CodeBoxes_Kosong')){ const acts=((box._click||[])[0]||{}).ac||[]; box._click=null; box.classList.remove('rx');
+    const cells=[1,2,3,4,5,6].map(n=>textIn(named(box,'Box'+n)[0]));
+    const host=hostOf(box), i=mkInput('input',null,'','code'); i.maxLength=6; i.autocapitalize='characters'; i._name='CodeBoxes_Kosong'; host.appendChild(i);
+    const err=document.createElement('div'); err.className='ty-err'; err.textContent='Kode tidak ditemukan. Cek lagi kodenya, ya.'; host.appendChild(err);
+    let focused=false;
+    const draw=()=>{ const v=i.value; cells.forEach((c,n)=>{ if(c) setText(c,v[n]||(focused&&n===v.length?'|':' ')); }); };
+    i.addEventListener('focus',()=>{ focused=true; draw(); }); i.addEventListener('blur',()=>{ focused=false; draw(); });
+    i.addEventListener('input',async()=>{ i.value=i.value.toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,6); draw(); err.style.display='none';
+      if(i.value.length===6){ if(i.value==='BD7K14'){ i.blur(); for(const a of acts) await act(a,i,lay); refreshAll(); P.on('change',{}); } else err.style.display='block'; } });
+    lay.inputs.push({i,pos:()=>{ if(shown(box)){ place(i,host,box); place(err,host,box); err.style.top=(parseFloat(err.style.top)+box.offsetHeight+8)+'px'; err.style.height='auto'; i.style.display=''; } else { i.style.display='none'; err.style.display='none'; } }}); }
+  /* 3. kolom cari */
+  for(const bar of named(fe,'SearchBar')){ const tx=textIn(bar); if(!tx) continue; tx.style.visibility='hidden';
+    const host=hostOf(bar), i=mkInput('input',tx._inn,tx._inn.textContent); i.type='search'; i._name='SearchBar'; i.style.setProperty('--ph',tx._inn.style.color); i.style.color='inherit'; host.appendChild(i);
+    lay.inputs.push({i,pos:()=>{ place(i,host,bar,[0,14,0,tx.offsetLeft]); }}); }
+  /* 4. kolom pesan chat */
+  for(const box of named(fe,'Input_Message')){ const tx=textIn(box); if(!tx) continue; const acts=((box._click||[])[0]||{}).ac||null; box._click=null; box.classList.remove('rx'); tx.style.visibility='hidden';
+    const row=box.parentElement, fill=named(row,'Input_Message_Terisi')[0], send=row&&[...row.children].find(c=>c._t&&/Send/.test(c._t.n));
+    if(fill){ lay.hide.push(fill);  }
+    const host=hostOf(box), i=mkInput('input',tx._inn,tx._inn.textContent); i._name='Input_Message'; i.style.setProperty('--ph',tx._inn.style.color); i.style.color='inherit'; host.appendChild(i);
+    const bubble=[...fe.querySelectorAll('*')].filter(e=>e._inn&&e._inn.textContent==='Siap, aku ikut ya!'&&!(fill&&fill.contains(e)));
+    i.addEventListener('input',()=>{ const v=i.value.trim(); if(acts){ if(v) P.setByName('03F Chat/sedang diketik',true); else P.setByName('03F Chat/sedang diketik',false); }
+      bubble.forEach(b=>setText(b,v||'Siap, aku ikut ya!')); refreshAll(); });
+    i.addEventListener('keydown',e=>{ if(e.key==='Enter'&&send){ send.dispatchEvent(new MouseEvent('click',{bubbles:true})); } });
+    if(send) send.addEventListener('click',()=>setTimeout(()=>{ if(P.byName('03F Chat/pesan terkirim')===true) i.value=''; },0));
+    lay.inputs.push({i,pos:()=>{ if(shown(box)){ place(i,host,box,[0,14,0,14]); i.style.display=''; } else i.style.display='none'; }}); }
+  /* 5. catatan ajakan (opsional) */
+  if(code==='06'){ const lbl=[...fe.querySelectorAll('*')].find(e=>e._inn&&e._inn.textContent==='Catatan (opsional)'); const box=lbl&&lbl.parentElement&&[...lbl.parentElement.children].find(c=>c!==lbl);
+    if(box){ const tx=textIn(box); tx.style.visibility='hidden'; const host=hostOf(box), i=mkInput('textarea',tx._inn,'mis. '+tx._inn.textContent); i._name='Catatan'; i.style.setProperty('--ph',tx._inn.style.color); i.style.color='inherit'; host.appendChild(i);
+      lay.inputs.push({i,pos:()=>place(i,host,box,[11,14,11,14])}); } }
+  /* chip filter: ukuran tetap saat dipilih (tanda centang tidak menggeser chip lain) */
+  for(const w of lay.alts){ if(!/^Chip_/.test(w._alt.n||'')) continue; const os=Object.values(w._opts); const mw=Math.max(...os.map(o=>o._t.w||0)), mh=Math.max(...os.map(o=>o._t.h||0));
+    if(os.some(o=>o._t.w!==mw||o._t.h!==mh)) os.forEach(o=>{ o.style.width=mw+'px'; o.style.height=mh+'px'; o.style.justifyContent='center'; o.style.alignItems='center'; }); }
+  /* tata letak: tombol utama modal Buat Grup tetap di dasar (tidak bergeser saat link muncul) */
+  for(const d of named(fe,'Btn_Modal_Done')){ let n=d; while(n&&n.parentElement&&!(n.parentElement._t&&n.parentElement._t.n==='CreateGroupSheet')) n=n.parentElement; if(n&&n.parentElement) n.style.marginTop='auto'; }
+  layoutInputs(lay); }
+function layoutInputs(lay){ if(!lay.inputs) return; lay.hide.forEach(e=>e.style.display='none'); lay.inputs.forEach(x=>x.pos()); }
 function unmount(lay){ lay.alive=false; lay.tids.forEach(clearTimeout); lay.el.remove(); }
 function anim(lay,tr){ if(!tr||!tr.type||tr.type==='INSTANT') return; const d=Math.min((tr.duration||0.2),0.4); const e=lay.el; e.animate([{opacity:0},{opacity:1}],{duration:d*1000,easing:'ease-out'}); }
 function code(f){ return f.n.split(' ')[0]; }
@@ -153,11 +236,13 @@ async function act(a,src,lay){
 async function run(acts,src,lay){ for(const a of acts) await act(a,src,lay); refreshAll(); P.on('change',{}); }
 P.run=run;
 
-P.init=function(root){ P.root=root; root.addEventListener('click',e=>{ let n=e.target, hit=null; while(n&&n!==root){ if(n._click){ hit=n; break; } n=n.parentElement; }
+P.init=function(root){ P.root=root; root.addEventListener('click',e=>{ let n=e.target, hit=null;
+    if(n.classList&&n.classList.contains('ty')){ tapInfo(n); return; }
+    for(let q=n;q&&q!==root;q=q.parentElement){ if(q._tyW&&q._tyW._ty){ const i=q._tyW._ty; tapInfo(i); i.focus(); return; } } while(n&&n!==root){ if(n._click){ hit=n; break; } n=n.parentElement; }
     const lay=hit?[P.base].concat(P.ovs).find(l=>l&&l.el.contains(hit)):null;
     P.on('tap',{hit:!!hit,name:hit?hit._t.n:null,x:e.offsetX,y:e.offsetY,screen:P.cur()});
     if(hit){ for(const r of hit._click) run(r.ac,hit,lay); } }); };
-P.reset=function(startCode,preset){ P.rt={}; P.mode={}; P.alt={}; P.hist=[]; while(P.ovs.length) unmount(P.ovs.pop()); if(P.base){ unmount(P.base); P.base=null; }
+P.reset=function(startCode,preset){ P.rt={}; P.typed={}; if(document.activeElement&&document.activeElement.classList.contains('ty')) document.activeElement.blur(); P.mode={}; P.alt={}; P.hist=[]; while(P.ovs.length) unmount(P.ovs.pop()); if(P.base){ unmount(P.base); P.base=null; }
   if(preset) for(const k in preset) P.setByName(k,preset[k]);
   applyColors(); showBase(BYCODE[startCode],false,null); };
 P.go=function(c){ const f=BYCODE[c]; if(!f) return; if(f.sec===5&&P.base) openOv(f); else showBase(f,true); refreshAll(); };

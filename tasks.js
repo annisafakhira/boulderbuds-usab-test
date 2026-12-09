@@ -4,26 +4,16 @@
    mc   : 1 pertanyaan pilihan (cek pemahaman) — opsional
    min/sec : benchmark klik & detik (hanya untuk tim, tidak ditampilkan ke responden) */
 window.TASKS=[
- {id:'t0',kode:'C1.0',title:'Kesan pertama',start:'02A',five:true,
-  scn:'Kamu akan melihat satu layar selama 5 detik. Cukup perhatikan, tidak perlu menekan apa pun.',
-  open:'Menurutmu aplikasi ini untuk apa?'},
  {id:'t1',kode:'C1.1',title:'Buat akun',start:'01',min:8,sec:90,
-  scn:'Kamu belum punya akun. Daftar, lalu masuk sampai ke beranda.',
+  scn:'Kamu belum punya akun. Daftar (boleh pakai nama & email contoh), lalu masuk sampai ke beranda.',
   goal:s=>s.visited.has('01B')&&['02A','02B'].includes(s.base)},
  {id:'t2',kode:'C1.2',title:'Buat grup & undang teman',start:'02B',min:4,sec:60,
-  scn:'Buat grup manjat untukmu dan 3 temanmu, lalu undang mereka lewat WhatsApp.',
+  scn:'Buat grup bernama "Bouldering Jumat UI", lalu undang temanmu lewat WhatsApp.',
   goal:s=>s.visited.has('02C')&&/^03/.test(s.base),
   check:s=>'Bagikan ke WhatsApp: '+(s.taps.includes('Btn_Share_WA')?'Ya':'Tidak')},
  {id:'t3',kode:'C1.3A',title:'Gabung pakai kode',start:'02A',min:5,sec:45,
-  scn:'Temanmu mengirim kode undangan BD7K14. Gabung ke grupnya.',
+  scn:'Temanmu mengirim kode undangan BD7K14. Masukkan kodenya dan gabung ke grupnya.',
   goal:s=>s.stack.includes('10C')},
- {id:'t4',kode:'C1.3B',title:'Cari grup pemula',start:'02A',min:7,sec:60,
-  scn:'Cari grup publik untuk pemula (Beginner) di Jakarta Selatan.',
-  goal:s=>s.base==='02F'&&s.stack.length===1&&s.v('Filter/lokasi')==='Jaksel'&&s.v('Filter/level')==='Beginner'},
- {id:'t5',kode:'C1.4',title:'Cek anggota grup',start:'02G',min:3,sec:30,
-  scn:'Di grup Bouldering Jumat UI, cari tahu siapa yang belum mengisi waktu luang.',
-  goal:s=>s.base==='03C',
-  mc:{q:'Siapa yang belum mengisi waktu luang?',o:['Raka Wijaya','Dinda Kartika','Prisma Ayuning','Tidak tahu'],a:1}},
  {id:'t6',kode:'C2.1',title:'Isi waktu luang',start:'03A',min:7,sec:60,
   scn:'Minggu ini kamu luang Selasa sore, Kamis malam, dan Sabtu pagi–siang. Isi lalu simpan.',
   goal:s=>s.stack.includes('10B'),
@@ -55,21 +45,12 @@ window.TASKS=[
  {id:'t13',kode:'C3.3',title:'Cek status sesi',start:'02A',min:2,sec:20,
   scn:'Cari tahu apakah sesi manjat Jumat 12 Des sudah pasti jalan.',
   goal:s=>s.base==='07A',
-  mc:{q:'Sesi Jumat 12 Des itu…',o:['Masih menunggu peserta','Sudah pasti jalan','Dibatalkan','Tidak tahu'],a:1}},
- {id:'t14',kode:'C4.2',title:'Mode gelap',start:'02A',min:3,sec:30,
-  scn:'Ubah tampilan aplikasi ke mode gelap.',
-  goal:s=>s.v('Tema/mode gelap')==='On'},
- {id:'t15',kode:'C4.1',title:'Alur lengkap',start:'02G',min:15,sec:300,
-  scn:'Atur manjat bareng grup Bouldering Jumat UI minggu ini, dari isi jadwal sampai sesinya pasti jalan. Pakai caramu sendiri.',
-  goal:s=>s.visited.has('06')&&s.base==='07A',
-  mc:{q:'Dibanding janjian lewat grup WhatsApp, cara ini…',o:['Lebih cepat','Sama saja','Lebih lambat'],a:-1}}
+  mc:{q:'Sesi Jumat 12 Des itu…',o:['Masih menunggu peserta','Sudah pasti jalan','Dibatalkan','Tidak tahu'],a:1}}
 ];
 /* Pertanyaan akhir (singkat) */
 window.FINAL=[
  {id:'ease',type:'scale',min:1,max:10,q:'Seberapa mudah BoulderBuds dipakai?',lo:'Sulit',hi:'Mudah'},
- {id:'value',type:'scale',min:1,max:10,q:'Seberapa berguna buatmu?',lo:'Tidak berguna',hi:'Sangat berguna'},
  {id:'nps',type:'scale',min:0,max:10,q:'Mau rekomendasikan ke teman manjatmu?',lo:'Tidak',hi:'Pasti'},
- {id:'suka',type:'text',q:'Apa yang paling kamu suka?'},
  {id:'ubah',type:'text',q:'Apa yang paling bikin bingung / ingin diubah?'}
 ];
 /* Checklist Y/N skrip — dihitung otomatis untuk tim */
@@ -82,5 +63,5 @@ window.CHECKLIST=[
  {id:'k6',t:'Membuat ajakan sesi lengkap',f:r=>r.t11&&r.t11.success},
  {id:'k7',t:'Menjawab kehadiran (Mungkin)',f:r=>r.t12&&r.t12.success},
  {id:'k8',t:'Paham status Terkonfirmasi',f:r=>r.t13&&r.t13.mcOk===true},
- {id:'k9',t:'Alur lengkap ≤ 5 menit',f:r=>r.t15&&r.t15.success&&r.t15.ms<=300000}
+ {id:'k9',t:'Alur inti (isi jadwal → cek status) ≤ 5 menit',f:r=>{ const a=['t6','t9','t11','t13'].map(k=>r[k]); return a.every(x=>x&&x.success)&&a.reduce((n,x)=>n+x.ms,0)<=300000; }}
 ];
