@@ -105,3 +105,6 @@ table.res th{background:var(--bg);position:sticky;top:0;font-size:11px;text-tran
  .device{border-radius:0;padding:0;background:none;box-shadow:none}.device .phone{border-radius:0}.cover{inset:0;border-radius:0}
  .sheet{padding:24px 18px 20px}
 }
+.note{font-size:12px;color:var(--ink3);text-align:center;margin:10px 0 0}
+.sync{font-weight:600;font-size:14.5px;margin:14px 0 0;padding:10px 12px;border-radius:12px;background:var(--bg);color:var(--ink2)}
+.sync.ok{background:var(--greenS);color:var(--green)}.sync.no{background:var(--amberS);color:var(--amber)}

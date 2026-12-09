@@ -2,6 +2,7 @@
 (function(){
 const P=window.PROTO, T=window.TASKS, $=id=>document.getElementById(id);
 const KEY='bb_usab_w2_self_v1';
+const SHEET_URL='https://script.google.com/macros/s/AKfycbxTEZrb-rw_pNECb72dsC4fEN6OwIrDA9iZDnuClfUd-Eg_ORETNZ7SkLxUqgypywZ5yA/exec'; /* web app Google Apps Script → Google Sheets tim */
 let DB={sessions:[],results:[],cur:null};
 try{ Object.assign(DB,JSON.parse(localStorage.getItem(KEY)||'{}')); }catch(e){}
 const save=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(DB)); }catch(e){} };
@@ -30,7 +31,7 @@ let frek='';
 $('fFrek').querySelectorAll('button').forEach(b=>b.onclick=()=>{ frek=b.textContent; $('fFrek').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); });
 $('fGo').onclick=()=>{ const nama=$('fNama').value.trim(); if(!nama){ toast('Isi nama atau inisialmu dulu ya'); $('fNama').focus(); return; }
   const s={id:'R'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),nama,umur:$('fUmur').value.trim(),frek,tanggal:tgl(Date.now()),start:Date.now(),end:null,layar:innerWidth+'x'+innerHeight,ua:navigator.userAgent};
-  DB.sessions.push(s); DB.cur=s.id; save(); renderList(); view('vList'); };
+  DB.sessions.push(s); DB.cur=s.id; save(); sync(s.id); renderList(); view('vList'); };
 
 /* ---------- 2. daftar tugas ---------- */
 function renderList(){ const s=sess(); if(!s) return; const rs=resOf(s.id); const n=Object.keys(rs).length;
@@ -94,7 +95,7 @@ $('pSave').onclick=()=>{ const t=S.task, r=S.last;
   DB.results.push({id:'X'+Date.now().toString(36),sesi:s.id,nama:s.nama,tanggal:tgl(S.wall0),task:t.id,kode:t.kode,judul:t.title,success:r.success,status:r.status,ms:Math.round(r.ms),target_s:t.sec||'',clicks:S.clicks,target_klik:t.min||'',miss:S.miss,restarts:S.restarts,
     seq:A.seq||'',mc:t.mc&&A.mc!=null?t.mc.o[A.mc]:'',mcOk:t.mc&&t.mc.a>=0&&A.mc!=null?A.mc===t.mc.a:null,open:$('pOpen')?$('pOpen').value.trim():'',com:$('pCom')?$('pCom').value.trim():'',cek:r.cek,
     jalur:S.path.join(' > '),tap:S.tapLog.join(' | '),mulai:S.wall0,selesai:r.selesai});
-  save(); $('mPost').classList.remove('show'); S.task=null; P.reset('01'); renderList(); view('vList'); };
+  save(); sync(s.id); $('mPost').classList.remove('show'); S.task=null; P.reset('01'); renderList(); view('vList'); };
 window.addEventListener('beforeunload',e=>{ if(S.task&&!S.done){ e.preventDefault(); e.returnValue=''; } });
 
 /* ---------- 4. penilaian akhir ---------- */
@@ -106,7 +107,7 @@ function renderFinal(){ const s=sess(); Object.assign(F,(s&&s.final)||{});
   $('finalQ').querySelectorAll('.scale').forEach(sc=>sc.querySelectorAll('button').forEach(b=>b.onclick=()=>{ F[sc.dataset.q]=+b.dataset.n; sc.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); })); }
 $('fSave').onclick=()=>{ const miss=FINAL.filter(q=>q.type==='scale'&&F[q.id]==null); if(miss.length){ toast('Pilih angka untuk '+miss.length+' pertanyaan lagi ya'); return; }
   $('finalQ').querySelectorAll('textarea').forEach(a=>F[a.dataset.q]=a.value.trim());
-  const s=sess(); s.final=Object.assign({},F); s.end=Date.now(); s.durasi_detik=Math.round((s.end-s.start)/1000); save(); renderThanks(); view('vThanks'); };
+  const s=sess(); s.final=Object.assign({},F); s.end=Date.now(); s.durasi_detik=Math.round((s.end-s.start)/1000); save(); view('vThanks'); renderThanks(); };
 
 /* ---------- 5. terima kasih & kirim ---------- */
 const b64=u8=>{ let s=''; for(let i=0;i<u8.length;i+=8192) s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192)); return btoa(s); };
@@ -119,12 +120,14 @@ async function dec(code){ const [pre,data]=code.split('.'); const u8=unb64(data)
   return JSON.parse(new TextDecoder().decode(u8)); }
 const lastId=()=>DB.cur||(DB.sessions[DB.sessions.length-1]||{}).id;
 const payload=()=>{ const s=DB.sessions.find(x=>x.id===lastId()); return {s,r:DB.results.filter(r=>r.sesi===s.id)}; };
-function renderThanks(){ const {s,r}=payload(); const ok=r.filter(x=>x.success).length;
-  $('thxSum').textContent='Kamu mengerjakan '+r.length+' tugas ('+ok+' berhasil) dalam '+lama(s.end-s.start)+'.'; }
+async function renderThanks(){ const {s,r}=payload(); const ok=r.filter(x=>x.success).length;
+  $('thxSum').textContent='Kamu mengerjakan '+r.length+' tugas ('+ok+' berhasil) dalam '+lama(s.end-s.start)+'.';
+  const m=$('syncMsg'); m.className='sync'; m.textContent='Mengirim hasil…'; $('sShare').style.display=$('sBackup').style.display='none';
+  const sent=await sync(s.id);
+  if(sent){ m.className='sync ok'; m.textContent='✓ Hasilmu sudah terkirim ke tim. Halaman ini boleh ditutup.'; }
+  else { m.className='sync no'; m.textContent='Hasil belum terkirim. Cek internet, lalu tekan Kirim ulang.'; $('sShare').style.display=''; $('sBackup').style.display=''; } }
 async function shareText(){ const {s}=payload(); return 'Hasil uji BoulderBuds — '+s.nama+'\n\n'+await enc(payload()); }
-$('sShare').onclick=async()=>{ const txt=await shareText();
-  if(navigator.share){ try{ await navigator.share({title:'Hasil uji BoulderBuds',text:txt}); return; }catch(e){ if(e.name==='AbortError') return; } }
-  try{ await navigator.clipboard.writeText(txt); toast('Hasil disalin — tempel & kirim ke tim kami (mis. lewat WhatsApp)'); }catch(e){ dlFile(); } };
+$('sShare').onclick=()=>renderThanks();
 $('sCopy').onclick=async()=>{ try{ await navigator.clipboard.writeText(await shareText()); toast('Hasil disalin — tempel & kirim ke tim kami'); }catch(e){ toast('Tidak bisa menyalin, coba "Unduh file"'); } };
 function dlFile(){ const {s}=payload(); dl('BoulderBuds_hasil_'+s.nama.replace(/\W+/g,'_')+'.json',JSON.stringify(payload()),'application/json'); toast('File hasil terunduh — kirim ke tim kami'); }
 $('sFile').onclick=dlFile;
@@ -165,6 +168,16 @@ function openRes(){
    <h3>Responden (${DB.sessions.length})</h3><div class="tblwrap"><table class="res"><thead><tr><th>Nama</th><th>Tanggal</th><th>Jam</th><th>Durasi</th><th>Tugas</th><th>Berhasil</th><th>SEQ</th><th>Mudah / Berguna / Rek.</th><th>Bingung / ubah</th></tr></thead><tbody>${ses||'<tr><td colspan="9">Belum ada data.</td></tr>'}</tbody></table></div>
    <h3>Semua hasil tugas (${DB.results.length})</h3><div class="tblwrap"><table class="res"><thead><tr><th>Nama</th><th>Kode</th><th>Status</th><th>Dtk</th><th>Klik</th><th>Meleset</th><th>SEQ</th><th>Pilihan</th><th>Jawaban / komentar</th><th>Cek</th><th>Mulai</th></tr></thead><tbody>${all||'<tr><td colspan="11">Belum ada data.</td></tr>'}</tbody></table></div>`;
   $('mRes').classList.add('show'); }
+
+/* ---------- kirim otomatis ke Google Sheets ---------- */
+const lab=(o,cols)=>{ const x={}; cols.forEach(c=>{ const v=o[c[0]]; x[c[1]]=v==null?'':v; }); return x; };
+async function sync(sid){ if(!/^https:/.test(SHEET_URL)) return false; const s=DB.sessions.find(x=>x.id===sid); if(!s) return false;
+  DB.pending=(DB.pending||[]).filter(x=>x!==sid).concat(sid); save();
+  const items=[{sheet:'Responden',row:lab(sRow(s),SCOLS)}].concat(DB.results.filter(r=>r.sesi===sid).map(r=>({sheet:'Tugas',row:lab(tRow(r),TCOLS)})));
+  const body=JSON.stringify({k:'bb14',items});
+  try{ await fetch(SHEET_URL,{method:'POST',mode:'no-cors',headers:{'Content-Type':'text/plain;charset=utf-8'},body,keepalive:body.length<60000});
+    DB.pending=(DB.pending||[]).filter(x=>x!==sid); save(); return true; }catch(e){ return false; } }
+(DB.pending||[]).slice().forEach(id=>sync(id));
 
 /* ---------- mulai ---------- */
 const s0=sess();
