@@ -1,0 +1,9 @@
+.phone{position:relative;width:390px;height:844px;overflow:hidden;background:#fff;-webkit-font-smoothing:antialiased;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+.phone .layer{position:absolute;inset:0}
+.phone .svg>svg{display:block;width:100%;height:100%;overflow:visible}
+.phone .scr{scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+.phone .scr::-webkit-scrollbar{display:none}
+.phone .rx{cursor:pointer}
+.phone.hot .rx{outline:2px solid rgba(37,99,235,.75)!important;outline-offset:-2px!important;background-color:rgba(37,99,235,.08)}
+.phone .layer>div{font-kerning:normal}
+.phone .stk{position:absolute!important;inset:0;pointer-events:none;border-radius:inherit;box-sizing:border-box}

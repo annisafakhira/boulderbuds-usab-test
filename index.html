@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>BoulderBuds · Usability Test Wave 2</title>
+<link rel="icon" href="b27f79a20d.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="proto.css">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="app">
+  <aside class="side" id="side">
+    <div class="brand"><div class="bico">B</div><div><h1>BoulderBuds · prototipe klikabel</h1><p>Usability test Wave 2 (Iterasi 1) · Kelompok B14</p></div></div>
+    <p class="lead">Semua tombol di layar HP bisa ditekan seperti di Figma. Mulai sesi, pilih tugas, bacakan skenarionya, lalu tekan <b>Mulai</b>. Waktu, klik, dan klik meleset dicatat otomatis.</p>
+
+    <section class="card" id="sessBox"></section>
+
+    <h3 class="eyebrow">Tugas uji</h3>
+    <ol class="tasks" id="taskList"></ol>
+
+    <h3 class="eyebrow">Alat fasilitator</h3>
+    <div class="tools">
+      <label class="tg"><input type="checkbox" id="optHot"> Tampilkan area yang bisa diklik</label>
+      <div class="row"><button class="btn ghost sm" id="btnReset">Reset prototipe</button><button class="btn ghost sm" id="btnRes">Lihat hasil</button></div>
+      <label class="lbl">Lompat ke layar (eksplorasi bebas)</label>
+      <select id="jump"></select>
+    </div>
+    <p class="foot">Data tersimpan di browser perangkat ini. Unduh CSV dari "Lihat hasil" setelah tiap sesi.</p>
+  </aside>
+
+  <main class="stage" id="stage">
+    <div class="mobbar" id="mobbar"><button class="btn sm" id="btnPanel">☰ Panel</button><span id="mobHud"></span></div>
+    <div class="devwrap" id="devwrap"><div class="device"><div class="phone" id="phone"></div><div class="cover" id="cover"></div></div></div>
+  </main>
+
+  <aside class="right" id="right">
+    <div class="hud card" id="hud"></div>
+    <div class="card" id="sumBox"></div>
+  </aside>
+</div>
+
+<!-- modals -->
+<div class="modal" id="mScn"><div class="sheet">
+  <p class="eyebrow" id="scnN"></p><h2 id="scnT"></h2><p class="scn" id="scnB"></p><p class="bench" id="scnBench"></p>
+  <div class="row end"><button class="btn ghost" id="scnCancel">Batal</button><button class="btn" id="scnGo">Mulai</button></div>
+</div></div>
+
+<div class="modal" id="mPost"><div class="sheet wide">
+  <p class="eyebrow" id="postN"></p><h2 id="postT"></h2>
+  <div class="pills" id="postM"></div>
+  <p class="check" id="postCheck"></p>
+  <label class="tg"><input type="checkbox" id="postHelp"> Dibantu fasilitator (diberi petunjuk)</label>
+  <div id="seqWrap"><p class="q1">“Dari 1 (sangat sulit) sampai 7 (sangat mudah), seberapa mudah tugas tadi?”</p>
+  <div class="seq" id="seqBtns"></div><div class="seqlbl"><span>Sangat sulit</span><span>Sangat mudah</span></div></div>
+  <h4>Pertanyaan lanjutan</h4><ul class="qs" id="postQ"></ul>
+  <label class="lbl">Catatan / kutipan responden</label><textarea id="postNote" rows="4" placeholder="Tulis jawaban dan kutipan penting…"></textarea>
+  <div class="row"><label class="lbl inl">Tingkat keparahan masalah</label><select id="postSev"><option value="">–</option><option>Rendah</option><option>Sedang</option><option>Tinggi</option></select></div>
+  <div class="row end"><button class="btn" id="postSave">Simpan</button></div>
+</div></div>
+
+<div class="modal" id="mEnd"><div class="sheet wide">
+  <p class="eyebrow">Penutup sesi</p><h2>Pertanyaan penutup &amp; penilaian</h2>
+  <div id="endQ"></div>
+  <h4>Penilaian angka</h4>
+  <div class="score" data-k="value"><p>Seberapa berharga fitur-fitur yang tadi kamu coba buat kamu? <b>(Value 1–10)</b></p><div class="nums"></div></div>
+  <div class="score" data-k="ease"><p>Seberapa mudah aplikasi ini kamu gunakan? <b>(Ease 1–10)</b></p><div class="nums"></div></div>
+  <div class="score" data-k="nps" data-min="0"><p>Seberapa besar kemungkinan kamu merekomendasikan ke teman manjatmu? <b>(0–10)</b></p><div class="nums"></div></div>
+  <label class="lbl">Alasan di balik angka ("Kenapa 7, bukan 9?")</label><textarea id="endWhy" rows="2"></textarea>
+  <label class="lbl">Satu hal yang paling ingin diubah responden</label><input id="endOne">
+  <h4>Checklist Y/N (terisi otomatis dari hasil tugas, bisa diubah)</h4>
+  <div id="endCk"></div>
+  <div class="row end"><button class="btn ghost" id="endCancel">Kembali</button><button class="btn" id="endSave">Simpan &amp; akhiri sesi</button></div>
+</div></div>
+
+<div class="modal" id="mRes"><div class="sheet xwide">
+  <div class="row between"><h2>Hasil usability test</h2><button class="btn ghost sm" id="resClose">Tutup</button></div>
+  <div class="row wrap"><button class="btn sm" id="dlTasks">Unduh CSV tugas</button><button class="btn sm" id="dlSess">Unduh CSV sesi</button><button class="btn ghost sm" id="cpTsv">Salin untuk Google Sheets</button><button class="btn ghost sm" id="dlJson">Unduh cadangan JSON</button><label class="btn ghost sm file">Impor cadangan<input type="file" id="upJson" accept=".json"></label><button class="btn danger sm" id="clrAll">Hapus semua data</button></div>
+  <div id="resBody"></div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script src="data.js"></script>
+<script src="proto.js"></script>
+<script src="tasks.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
