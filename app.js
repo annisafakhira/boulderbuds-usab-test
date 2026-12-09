@@ -1,185 +1,172 @@
-/* BoulderBuds usability test harness — Wave 2 */
+/* BoulderBuds — usability test mandiri (tanpa pewawancara), Wave 2 */
 (function(){
 const P=window.PROTO, T=window.TASKS, $=id=>document.getElementById(id);
-const KEY='bb_usab_w2_v1', PEW=['Alexius','Annisa','Derriel','Elliot'];
-let DB={sessions:[],results:[],active:null};
+const KEY='bb_usab_w2_self_v1';
+let DB={sessions:[],results:[],cur:null};
 try{ Object.assign(DB,JSON.parse(localStorage.getItem(KEY)||'{}')); }catch(e){}
-const save=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(DB)); }catch(e){ toast('Gagal menyimpan ke browser'); } };
-const S={sess:DB.sessions.find(s=>s.id===DB.active&&!s.end)||null,task:null,t0:0,wall0:0,clicks:0,miss:0,path:[],visited:new Set(),taps:[],tapLog:[],timer:null,last:null,pending:null,done:false,seq:0};
+const save=()=>{ try{ localStorage.setItem(KEY,JSON.stringify(DB)); }catch(e){} };
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
 const mmss=ms=>{ const s=Math.floor(ms/1000); return pad(Math.floor(s/60))+':'+pad(s%60); };
 const jam=t=>{ const d=new Date(t); return pad(d.getHours())+':'+pad(d.getMinutes())+':'+pad(d.getSeconds()); };
 const tgl=t=>{ const d=new Date(t); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); };
-const sec1=ms=>Math.round(ms/100)/10;
+const dtk=ms=>Math.round(ms/100)/10;
+const lama=ms=>{ const s=Math.round(ms/1000); return s<60?s+' detik':Math.floor(s/60)+' mnt '+(s%60)+' dtk'; };
 function toast(m){ const t=$('toast'); t.textContent=m; t.classList.add('show'); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove('show'),2600); }
-function show(id,on){ $(id).classList.toggle('show',on!==false); }
-const sessResults=()=>S.sess?DB.results.filter(r=>r.sesi===S.sess.id):[];
-const latestBy=rs=>{ const m={}; rs.forEach(r=>{ m[r.task]=r; }); return m; };
+function view(id){ document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id===id)); window.scrollTo(0,0); if(id==='vTask') requestAnimationFrame(fit); }
+const sess=()=>DB.sessions.find(s=>s.id===DB.cur)||null;
+const resOf=sid=>{ const m={}; DB.results.filter(r=>r.sesi===sid).forEach(r=>{ m[r.task]=r; }); return m; };
 
-/* ---------- phone ---------- */
+/* ---------- prototipe ---------- */
 P.init($('phone')); P.reset('01');
-function fit(){ const st=$('stage'), mob=window.innerWidth<=820, bar=getComputedStyle($('mobbar')).display!=='none'; const top=bar?46:0;
-  const W=st.clientWidth, H=st.clientHeight-top; const dw=mob?390:414, dh=mob?844:868, pd=mob?0:28;
-  let s=Math.min((W-pd)/dw,(H-pd)/dh); s=Math.min(s,mob?1.6:1.1);
-  const w=$('devwrap'); w.style.width=dw+'px'; w.style.height=dh+'px'; w.style.top=(top+H/2)+'px'; w.style.transform='translate(-50%,-50%) scale('+s+')'; }
-window.addEventListener('resize',fit); fit(); setTimeout(fit,300);
+function fit(){ const st=$('stage'); if(!st.clientWidth) return; const mob=window.innerWidth<=820;
+  const W=st.clientWidth, H=st.clientHeight, dw=mob?390:414, dh=mob?844:868, pd=mob?0:32;
+  const s=Math.min((W-pd)/dw,(H-pd)/dh,mob?1.5:1.05);
+  const w=$('devwrap'); w.style.width=dw+'px'; w.style.height=dh+'px'; w.style.transform='translate(-50%,-50%) scale('+s+')'; }
+window.addEventListener('resize',fit);
 
-/* ---------- session ---------- */
-function renderSess(){ const b=$('sessBox');
-  if(!S.sess){ b.innerHTML=`<h3 style="font-size:15px">Data responden</h3>
-    <label class="lbl">Inisial responden *</label><input id="fIni" placeholder="mis. RA">
-    <div class="row" style="margin-top:0"><div style="flex:1"><label class="lbl">Umur</label><input id="fUmur" inputmode="numeric"></div><div style="flex:2"><label class="lbl">Kampus / pekerjaan</label><input id="fKampus"></div></div>
-    <label class="lbl">Frekuensi manjat / bulan</label><input id="fFrek" placeholder="mis. 4x">
-    <label class="lbl">Pewawancara</label><select id="fPew">${PEW.map(p=>`<option>${p}</option>`).join('')}</select>
-    <label class="lbl">Perangkat responden</label><input id="fDev" placeholder="mis. iPhone 13 / laptop">
-    <label class="tg"><input type="checkbox" id="fIzin"> Setuju direkam</label>
-    <div class="row"><button class="btn" id="fStart">Mulai sesi</button></div>`;
-    const last=DB.sessions[DB.sessions.length-1]; if(last) $('fPew').value=last.pewawancara;
-    $('fStart').onclick=()=>{ const ini=$('fIni').value.trim(); if(!ini){ toast('Isi inisial responden dulu'); $('fIni').focus(); return; }
-      S.sess={id:'S'+Date.now().toString(36),inisial:ini,umur:$('fUmur').value.trim(),kampus:$('fKampus').value.trim(),frek:$('fFrek').value.trim(),pewawancara:$('fPew').value,perangkat:$('fDev').value.trim(),izin:$('fIzin').checked?'Ya':'Tidak',wave:2,tanggal:tgl(Date.now()),start:Date.now(),end:null,ua:navigator.userAgent};
-      DB.sessions.push(S.sess); DB.active=S.sess.id; save(); P.reset('01'); renderAll(); toast('Sesi dimulai '+jam(S.sess.start)); };
-    return; }
-  const rs=latestBy(sessResults()); const n=Object.keys(rs).length;
-  b.innerHTML=`<div class="sessinfo"><p class="eyebrow" style="margin:0 0 4px">Sesi aktif · Wave 2</p><b>${esc(S.sess.inisial)}</b> <span style="color:var(--ink3);font-size:12.5px">· pewawancara ${esc(S.sess.pewawancara)}</span>
-    <p>${S.sess.tanggal} · mulai ${jam(S.sess.start)} · berjalan <b id="sessRun">${mmss(Date.now()-S.sess.start)}</b></p><p>Tugas tercatat: ${n} dari ${T.length}</p></div>
-    <div class="row"><button class="btn navy sm" id="sEnd">Selesaikan sesi</button><button class="btn ghost sm" id="sAbort">Batalkan</button></div>`;
-  $('sEnd').onclick=openEnd;
-  $('sAbort').onclick=()=>{ if(S.task){ toast('Hentikan tugas yang berjalan dulu'); return; } if(!confirm('Batalkan sesi ini? Hasil tugas yang sudah tercatat tetap disimpan, tapi sesi ditandai dibatalkan.')) return; S.sess.end=Date.now(); S.sess.batal=true; S.sess.durasi_detik=Math.round((S.sess.end-S.sess.start)/1000); DB.active=null; S.sess=null; save(); renderAll(); };
-}
-setInterval(()=>{ const e=$('sessRun'); if(e&&S.sess) e.textContent=mmss(Date.now()-S.sess.start); },1000);
+/* ---------- 1. pembuka ---------- */
+let frek='';
+$('fFrek').querySelectorAll('button').forEach(b=>b.onclick=()=>{ frek=b.textContent; $('fFrek').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); });
+$('fGo').onclick=()=>{ const nama=$('fNama').value.trim(); if(!nama){ toast('Isi nama atau inisialmu dulu ya'); $('fNama').focus(); return; }
+  const s={id:'R'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),nama,umur:$('fUmur').value.trim(),frek,tanggal:tgl(Date.now()),start:Date.now(),end:null,layar:innerWidth+'x'+innerHeight,ua:navigator.userAgent};
+  DB.sessions.push(s); DB.cur=s.id; save(); renderList(); view('vList'); };
 
-/* ---------- tasks list ---------- */
-function renderTasks(){ const rs=latestBy(sessResults());
-  $('taskList').innerHTML=T.map((t,i)=>{ const r=rs[t.id]; const cls=S.task===t?'cur':r?(r.success===false?'fail':'ok'):''; const res=r?(r.success===false?'✕ '+r.status:'✓ '+sec1(r.ms)+' dtk'+(r.seq?' · SEQ '+r.seq:'')):'';
-    const tg=t.five?'Tes 5 detik':'Target ≤ '+t.min+' klik · '+t.sec+' dtk';
-    return `<li class="${cls}"><span class="num">${i}</span><div class="tt"><b>${esc(t.title)}</b><span>${t.kode} · ${tg}</span>${res?`<div class="res">${esc(res)}</div>`:''}</div><button class="btn ghost sm" data-t="${i}">${r?'ulang':'mulai'}</button></li>`; }).join('');
-  $('taskList').querySelectorAll('button[data-t]').forEach(b=>b.onclick=()=>openScn(+b.dataset.t)); }
+/* ---------- 2. daftar tugas ---------- */
+function renderList(){ const s=sess(); if(!s) return; const rs=resOf(s.id); const n=Object.keys(rs).length;
+  $('lNama').textContent=s.nama; $('lCount').textContent=n+'/'+T.length; $('lBar').style.width=(n/T.length*100)+'%';
+  const next=T.findIndex(t=>!rs[t.id]);
+  $('taskList').innerHTML=T.map((t,i)=>{ const r=rs[t.id]; const cls=r?'done':i===next?'next':'';
+    return `<li class="${cls}"><span class="num">${r?'✓':i+1}</span><div class="tt"><b>${esc(t.title)}</b><span>${r?'Selesai · '+lama(r.ms):esc(t.scn)}</span></div><button class="btn go ${r||i!==next?'ghost':''} sm" data-t="${i}">${r?'Ulangi':'Mulai'}</button></li>`; }).join('');
+  $('taskList').querySelectorAll('button[data-t]').forEach(b=>b.onclick=()=>startTask(+b.dataset.t));
+  $('lFinish').disabled=n===0; $('lFinish').className='btn big'+(n===T.length?'':' ghost');
+  if(next>=0) setTimeout(()=>{ const li=$('taskList').children[next]; if(li&&n>0) li.scrollIntoView({block:'center',behavior:'smooth'}); },60); }
+$('lFinish').onclick=()=>{ const left=T.length-Object.keys(resOf(DB.cur)).length; if(left&&!confirm('Masih ada '+left+' tugas yang belum dikerjakan. Tetap lanjut ke penilaian akhir?')) return; renderFinal(); view('vFinal'); };
 
-function openScn(i){ if(!S.sess){ toast('Isi data responden lalu tekan "Mulai sesi" dulu'); const f=$('fIni'); if(f) f.focus(); openPanel(true); return; }
-  if(S.task){ toast('Selesaikan atau hentikan tugas yang sedang berjalan dulu'); return; }
-  const t=T[i]; S.pending=i; $('scnN').textContent='Tugas '+i+' dari '+(T.length-1)+' · '+t.kode; $('scnT').textContent=t.title; $('scnB').textContent=t.scn;
-  $('scnBench').textContent=t.five?'Layar Beranda tampil 5 detik, lalu ditutup otomatis.':`Benchmark: maksimal ${t.min} klik, selesai dalam ${t.sec} detik, tanpa bantuan.`;
-  openPanel(false); show('mScn'); }
-$('scnCancel').onclick=()=>show('mScn',false);
-$('scnGo').onclick=()=>{ show('mScn',false); startTask(T[S.pending]); };
+/* ---------- 3. mengerjakan tugas ---------- */
+const S={task:null,t0:0,wall0:0,clicks:0,miss:0,restarts:0,path:[],visited:new Set(),taps:[],tapLog:[],timer:0,done:false,last:null};
+function startTask(i){ const t=T[i];
+  Object.assign(S,{task:t,t0:performance.now(),wall0:Date.now(),clicks:0,miss:0,restarts:0,path:[t.start],visited:new Set([t.start]),taps:[],tapLog:[],done:false,last:null});
+  $('bNum').textContent='Tugas '+(i+1)+' dari '+T.length; $('tNum').textContent='Tugas '+(i+1)+'/'+T.length;
+  $('bTitle').textContent=$('tTitle').textContent=t.title; $('bScn').textContent=$('tScn').textContent=t.scn;
+  $('bAct').style.display=$('tGive').style.display=t.five?'none':''; $('tDrop').classList.toggle('on',true);
+  $('cover').classList.remove('on'); P.reset(t.start); view('vTask');
+  clearInterval(S.timer); S.timer=setInterval(tick,250); tick();
+  if(t.five){ let n=5; const f=$('five'); f.textContent=n; f.classList.add('on');
+    const iv=setInterval(()=>{ n--; f.textContent=n; if(n<=0){ clearInterval(iv); f.classList.remove('on'); $('cover').textContent='Waktu habis'; $('cover').classList.add('on'); finish(null,'Tes 5 detik'); } },1000); } }
+function tick(){ if(!S.task) return; const ms=S.done&&S.last?S.last.ms:performance.now()-S.t0; $('bTime').textContent=$('tTime').textContent=mmss(ms); }
+P.on=(type,info)=>{ if(!S.task||S.done||S.task.five) return;
+  if(type==='tap'){ S.clicks++; if(!info.hit) S.miss++; S.tapLog.push(info.hit?info.name:'×'+(info.screen||'')); if(info.name) S.taps.push(info.name); $('tDrop').classList.remove('on'); }
+  else if(type==='screen'){ S.path.push(info.code); S.visited.add(info.code); }
+  check(); };
+const st=()=>({base:P.baseCode(),stack:P.stackCodes(),visited:S.visited,taps:S.taps,v:n=>P.byName(n)});
+let qc=0; function check(){ clearTimeout(qc); qc=setTimeout(()=>{ const t=S.task; if(!t||S.done||!t.goal) return; try{ if(t.goal(st())) finish(true,'Berhasil'); }catch(e){} },30); }
+function finish(success,status){ if(S.done) return; S.done=true; clearInterval(S.timer);
+  const ms=S.task.five?5000:performance.now()-S.t0; let cek=''; try{ if(S.task.check) cek=S.task.check(st()); }catch(e){}
+  S.last={success,status,ms,cek,selesai:Date.now()}; tick(); setTimeout(openPost,success?700:150); }
+const restart=()=>{ if(!S.task||S.done) return; S.restarts++; P.reset(S.task.start); S.path.push('↺'+S.task.start); $('tDrop').classList.remove('on'); toast('Prototipe diulang dari awal — waktu tetap berjalan'); };
+const giveUp=()=>{ if(S.task&&!S.done) finish(false,'Menyerah'); };
+const claim=()=>{ if(!S.task||S.done) return; let ok=false; try{ ok=S.task.goal&&S.task.goal(st()); }catch(e){} finish(ok?true:false,ok?'Berhasil':'Merasa selesai (belum sampai tujuan)'); };
+$('bRestart').onclick=$('tRestart').onclick=restart; $('bGive').onclick=$('tGive').onclick=giveUp; $('bDone').onclick=$('tDone').onclick=claim;
+$('tInfo').onclick=()=>$('tDrop').classList.toggle('on'); $('tClose').onclick=()=>$('tDrop').classList.remove('on');
 
-function startTask(t){ $('cover').classList.remove('on'); P.reset(t.start,t.preset); P.setHot($('optHot').checked);
-  Object.assign(S,{task:t,t0:performance.now(),wall0:Date.now(),clicks:0,miss:0,path:[t.start],visited:new Set([t.start]),taps:[],tapLog:[],done:false,last:null});
-  clearInterval(S.timer); S.timer=setInterval(hud,250); renderTasks(); hud();
-  if(t.five){ let n=5; const chip=document.createElement('div'); chip.className='five'; chip.textContent=n; $('devwrap').querySelector('.device').appendChild(chip);
-    const iv=setInterval(()=>{ n--; chip.textContent=n; if(n<=0){ clearInterval(iv); chip.remove(); $('cover').innerHTML='Layar ditutup.<br>Ceritakan apa yang kamu ingat.'; $('cover').classList.add('on'); finish(null,'Tes 5 detik'); } },1000); } }
+/* ---------- pertanyaan setelah tugas ---------- */
+const A={};
+function openPost(){ const t=S.task, r=S.last; Object.assign(A,{seq:0,mc:null});
+  $('pHead').innerHTML=t.five?'<div class="ico">👀</div><h2>Layar ditutup</h2>'
+    :r.success?`<div class="ico">🎉</div><h2>Berhasil!</h2><p>${lama(r.ms)}</p>`
+    :r.status==='Menyerah'?'<div class="ico">🙂</div><h2>Tidak apa-apa</h2><p>Ini justru membantu kami menemukan bagian yang membingungkan.</p>'
+    :'<div class="ico">👍</div><h2>Oke, tercatat</h2>';
+  let h='';
+  if(t.five) h+=`<div class="q"><p>${esc(t.open)}</p><textarea id="pOpen" rows="2" placeholder="Jawab singkat saja"></textarea></div>`;
+  else h+=`<div class="q"><p>Seberapa mudah tugas tadi?</p><div class="seq" id="pSeq">${[1,2,3,4,5,6,7].map(n=>`<button data-n="${n}">${n}</button>`).join('')}</div><div class="ends"><span>Sangat sulit</span><span>Sangat mudah</span></div></div>`;
+  if(t.mc) h+=`<div class="q"><p>${esc(t.mc.q)}</p><div class="opts" id="pMc">${t.mc.o.map((o,i)=>`<button data-i="${i}">${esc(o)}</button>`).join('')}</div></div>`;
+  if(!t.five) h+=`<div class="q" id="pComW" style="display:${r.success?'none':''}"><p>Apa yang membingungkan? <small>(opsional)</small></p><textarea id="pCom" rows="2" placeholder="Tulis singkat"></textarea></div>`;
+  $('pBody').innerHTML=h;
+  if($('pSeq')) $('pSeq').querySelectorAll('button').forEach(b=>b.onclick=()=>{ A.seq=+b.dataset.n; $('pSeq').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); if(A.seq<=5) $('pComW').style.display=''; });
+  if($('pMc')) $('pMc').querySelectorAll('button').forEach(b=>b.onclick=()=>{ A.mc=+b.dataset.i; $('pMc').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); });
+  $('mPost').classList.add('show'); }
+$('pSave').onclick=()=>{ const t=S.task, r=S.last;
+  if(!t.five&&!A.seq){ toast('Pilih angka 1–7 dulu ya'); return; }
+  if(t.mc&&A.mc==null){ toast('Pilih salah satu jawaban dulu ya'); return; }
+  const s=sess();
+  DB.results=DB.results.filter(x=>!(x.sesi===s.id&&x.task===t.id));
+  DB.results.push({id:'X'+Date.now().toString(36),sesi:s.id,nama:s.nama,tanggal:tgl(S.wall0),task:t.id,kode:t.kode,judul:t.title,success:r.success,status:r.status,ms:Math.round(r.ms),target_s:t.sec||'',clicks:S.clicks,target_klik:t.min||'',miss:S.miss,restarts:S.restarts,
+    seq:A.seq||'',mc:t.mc&&A.mc!=null?t.mc.o[A.mc]:'',mcOk:t.mc&&t.mc.a>=0&&A.mc!=null?A.mc===t.mc.a:null,open:$('pOpen')?$('pOpen').value.trim():'',com:$('pCom')?$('pCom').value.trim():'',cek:r.cek,
+    jalur:S.path.join(' > '),tap:S.tapLog.join(' | '),mulai:S.wall0,selesai:r.selesai});
+  save(); $('mPost').classList.remove('show'); S.task=null; P.reset('01'); renderList(); view('vList'); };
+window.addEventListener('beforeunload',e=>{ if(S.task&&!S.done){ e.preventDefault(); e.returnValue=''; } });
 
-P.on=(type,info)=>{
-  if(type==='tap'){ if(S.task&&!S.done&&!S.task.five){ S.clicks++; if(!info.hit) S.miss++; S.tapLog.push(info.hit?info.name:'× '+(info.screen||'')); if(info.name) S.taps.push(info.name); hud(); queueCheck(); } }
-  else if(type==='screen'){ if(S.task&&!S.done){ S.path.push(info.code); S.visited.add(info.code); queueCheck(); } }
-  else if(S.task&&!S.done) queueCheck(); };
-function st(){ return {base:P.baseCode(),stack:P.stackCodes(),visited:S.visited,taps:S.taps,v:n=>P.byName(n)}; }
-let qc=0; function queueCheck(){ clearTimeout(qc); qc=setTimeout(()=>{ const t=S.task; if(!t||S.done||!t.goal) return; try{ if(t.goal(st())) finish(true,'Berhasil'); }catch(e){ console.warn(e); } },30); }
+/* ---------- 4. penilaian akhir ---------- */
+const F={};
+function renderFinal(){ const s=sess(); Object.assign(F,(s&&s.final)||{});
+  $('finalQ').innerHTML=FINAL.map(q=>q.type==='scale'
+    ?`<div class="q"><p>${esc(q.q)}</p><div class="scale ${q.max-q.min===10?'s11':''}" data-q="${q.id}">${Array.from({length:q.max-q.min+1},(_,i)=>i+q.min).map(n=>`<button data-n="${n}" class="${F[q.id]===n?'on':''}">${n}</button>`).join('')}</div><div class="ends"><span>${esc(q.lo)}</span><span>${esc(q.hi)}</span></div></div>`
+    :`<div class="q"><p>${esc(q.q)} <small>(opsional)</small></p><textarea data-q="${q.id}" rows="2" placeholder="Tulis singkat">${esc(F[q.id]||'')}</textarea></div>`).join('');
+  $('finalQ').querySelectorAll('.scale').forEach(sc=>sc.querySelectorAll('button').forEach(b=>b.onclick=()=>{ F[sc.dataset.q]=+b.dataset.n; sc.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); })); }
+$('fSave').onclick=()=>{ const miss=FINAL.filter(q=>q.type==='scale'&&F[q.id]==null); if(miss.length){ toast('Pilih angka untuk '+miss.length+' pertanyaan lagi ya'); return; }
+  $('finalQ').querySelectorAll('textarea').forEach(a=>F[a.dataset.q]=a.value.trim());
+  const s=sess(); s.final=Object.assign({},F); s.end=Date.now(); s.durasi_detik=Math.round((s.end-s.start)/1000); save(); renderThanks(); view('vThanks'); };
 
-function finish(success,status){ if(S.done) return; S.done=true; const ms=S.task.five?5000:performance.now()-S.t0; clearInterval(S.timer);
-  let cek=''; try{ if(S.task.check) cek=S.task.check(st()); }catch(e){}
-  S.last={task:S.task,success,status,ms,clicks:S.clicks,miss:S.miss,path:S.path.slice(),taps:S.tapLog.slice(),cek,mulai:S.wall0,selesai:Date.now()};
-  hud(); setTimeout(openPost,success?900:100); }
+/* ---------- 5. terima kasih & kirim ---------- */
+const b64=u8=>{ let s=''; for(let i=0;i<u8.length;i+=8192) s+=String.fromCharCode.apply(null,u8.subarray(i,i+8192)); return btoa(s); };
+const unb64=str=>Uint8Array.from(atob(str),c=>c.charCodeAt(0));
+async function enc(obj){ const json=JSON.stringify(obj);
+  if(window.CompressionStream){ try{ const st=new Blob([json]).stream().pipeThrough(new CompressionStream('deflate-raw')); return 'BB2z.'+b64(new Uint8Array(await new Response(st).arrayBuffer())); }catch(e){} }
+  return 'BB2.'+b64(new TextEncoder().encode(json)); }
+async function dec(code){ const [pre,data]=code.split('.'); const u8=unb64(data);
+  if(pre==='BB2z'){ const st=new Blob([u8]).stream().pipeThrough(new DecompressionStream('deflate-raw')); return JSON.parse(await new Response(st).text()); }
+  return JSON.parse(new TextDecoder().decode(u8)); }
+const lastId=()=>DB.cur||(DB.sessions[DB.sessions.length-1]||{}).id;
+const payload=()=>{ const s=DB.sessions.find(x=>x.id===lastId()); return {s,r:DB.results.filter(r=>r.sesi===s.id)}; };
+function renderThanks(){ const {s,r}=payload(); const ok=r.filter(x=>x.success).length;
+  $('thxSum').textContent='Kamu mengerjakan '+r.length+' tugas ('+ok+' berhasil) dalam '+lama(s.end-s.start)+'.'; }
+async function shareText(){ const {s}=payload(); return 'Hasil uji BoulderBuds — '+s.nama+'\n\n'+await enc(payload()); }
+$('sShare').onclick=async()=>{ const txt=await shareText();
+  if(navigator.share){ try{ await navigator.share({title:'Hasil uji BoulderBuds',text:txt}); return; }catch(e){ if(e.name==='AbortError') return; } }
+  try{ await navigator.clipboard.writeText(txt); toast('Hasil disalin — tempel & kirim ke tim kami (mis. lewat WhatsApp)'); }catch(e){ dlFile(); } };
+$('sCopy').onclick=async()=>{ try{ await navigator.clipboard.writeText(await shareText()); toast('Hasil disalin — tempel & kirim ke tim kami'); }catch(e){ toast('Tidak bisa menyalin, coba "Unduh file"'); } };
+function dlFile(){ const {s}=payload(); dl('BoulderBuds_hasil_'+s.nama.replace(/\W+/g,'_')+'.json',JSON.stringify(payload()),'application/json'); toast('File hasil terunduh — kirim ke tim kami'); }
+$('sFile').onclick=dlFile;
+$('sNew').onclick=()=>{ DB.cur=null; save(); $('fNama').value=''; $('fUmur').value=''; frek=''; $('fFrek').querySelectorAll('button').forEach(x=>x.classList.remove('on')); P.reset('01'); view('vHome'); };
 
-/* ---------- post-task ---------- */
-function openPost(){ const r=S.last, t=r.task; S.seq=0;
-  $('postN').textContent='Tugas '+T.indexOf(t)+' · '+t.kode+' · '+(r.success===null?'selesai':r.success?'berhasil':'dihentikan');
-  $('postT').textContent=t.title;
-  const pills=[]; if(!t.five){ const okT=r.ms<=t.sec*1000, okK=r.clicks<=t.min;
-    pills.push(`<span class="pill ${r.success?'ok':'no'}">${esc(r.status)}</span>`,`<span class="pill ${okT?'ok':'warn'}">Waktu ${sec1(r.ms)} dtk / target ${t.sec}</span>`,`<span class="pill ${okK?'ok':'warn'}">Klik ${r.clicks} / target ≤ ${t.min}</span>`,`<span class="pill ${r.miss<=2?'':'warn'}">Meleset ${r.miss}</span>`); }
-  else pills.push('<span class="pill">Tes 5 detik</span>');
-  $('postM').innerHTML=pills.join(''); $('postCheck').textContent=r.cek||''; $('postHelp').checked=false; $('postNote').value=''; $('postSev').value='';
-  $('seqWrap').style.display=t.five?'none':''; $('postHelp').parentElement.style.display=t.five?'none':'';
-  $('seqBtns').innerHTML=[1,2,3,4,5,6,7].map(n=>`<button data-n="${n}">${n}</button>`).join('');
-  $('seqBtns').querySelectorAll('button').forEach(b=>b.onclick=()=>{ S.seq=+b.dataset.n; $('seqBtns').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); });
-  $('postQ').innerHTML=t.q.map(q=>`<li>${esc(q)}</li>`).join('');
-  show('mPost'); }
-$('postSave').onclick=()=>{ const r=S.last, t=r.task; if(!t.five&&!S.seq){ toast('Pilih nilai kemudahan 1–7 dulu'); return; }
-  const assisted=$('postHelp').checked;
-  DB.results.push({id:'R'+Date.now().toString(36),sesi:S.sess.id,peserta:S.sess.inisial,pewawancara:S.sess.pewawancara,wave:2,tanggal:tgl(r.mulai),
-    task:t.id,kode:t.kode,judul:t.title,success:r.success,status:r.status,assisted,tanpa_bantuan:r.success===true&&!assisted,ms:Math.round(r.ms),target_s:t.sec||'',clicks:r.clicks,target_klik:t.min||'',miss:r.miss,
-    seq:S.seq||'',sev:$('postSev').value,note:$('postNote').value.trim(),cek:r.cek,jalur:r.path.join(' > '),tap:r.taps.join(' | '),mulai:r.mulai,selesai:r.selesai});
-  save(); show('mPost',false); $('cover').classList.remove('on'); S.task=null; S.last=null; renderAll(); toast('Hasil tugas tersimpan'); };
-
-/* ---------- HUD ---------- */
-function hud(){ const h=$('hud'), t=S.task; h.classList.toggle('active',!!t&&!S.done);
-  if(!t){ h.innerHTML=`<p class="eyebrow" style="margin:0">Status</p><b>Pilih tugas untuk mulai</b><p class="bench">Prototipe bisa dijelajahi bebas sebelum tugas dimulai. Tekan “mulai” pada salah satu tugas di kiri.</p>`; $('mobHud').innerHTML=S.sess?'<span style="color:var(--ink3)">Sesi '+esc(S.sess.inisial)+'</span>':''; return; }
-  const ms=S.done&&S.last?S.last.ms:performance.now()-S.t0; const over=!t.five&&ms>t.sec*1000;
-  h.innerHTML=`<p class="eyebrow" style="margin:0">Tugas ${T.indexOf(t)} · ${t.kode}</p><b>${esc(t.title)}</b><div class="scnmini">${esc(t.scn)}</div>
-    <div class="big ${over?'over':''}">${mmss(ms)}</div>
-    ${t.five?'':`<div class="meta"><div><b>${S.clicks}</b><span>klik (target ≤ ${t.min})</span></div><div><b>${S.miss}</b><span>klik meleset</span></div></div><p class="bench">Target ${t.sec} dtk · layar sekarang: <b>${esc(P.cur()||'')}</b></p>`}
-    ${S.done?'<p class="bench">Tugas selesai — isi penilaian.</p>':`<div class="row wrap"><button class="btn danger sm" id="hGive">Menyerah</button><button class="btn ghost sm" id="hRe">Ulangi dari awal</button>${t.five?'':'<button class="btn ghost sm" id="hOk">Tandai berhasil</button>'}</div>`}`;
-  if(!S.done){ $('hGive').onclick=giveUp; $('hRe').onclick=restart; if($('hOk')) $('hOk').onclick=()=>finish(true,'Ditandai berhasil'); }
-  $('mobHud').innerHTML=S.done?'':`<span class="${over?'over':''}" style="${over?'color:var(--red)':''}">⏱ ${mmss(ms)}</span><span>${t.five?'':S.clicks+' klik'}</span>${t.five?'':'<button class="btn danger sm" id="mGive">Menyerah</button>'}`;
-  if($('mGive')) $('mGive').onclick=giveUp; }
-function giveUp(){ if(!S.task||S.done) return; finish(false,'Menyerah'); }
-function restart(){ if(!S.task) return; const t=S.task; S.task=null; clearInterval(S.timer); startTask(t); }
-
-/* ---------- summary ---------- */
-function renderSum(){ const rs=Object.values(latestBy(sessResults())).filter(r=>r.task!=='t0');
-  const ok=rs.filter(r=>r.tanpa_bantuan).length, seqs=rs.filter(r=>r.seq).map(r=>+r.seq);
-  $('sumBox').innerHTML=`<div class="sum"><h3>Ringkasan sesi ini</h3>${S.sess?`<div class="stats"><div><b>${rs.length}</b><span>tugas</span></div><div><b>${rs.length?Math.round(ok/rs.length*100):0}%</b><span>berhasil tanpa bantuan</span></div><div><b>${seqs.length?(seqs.reduce((a,b)=>a+b,0)/seqs.length).toFixed(1):'–'}</b><span>SEQ rata-rata</span></div></div><p class="bench" style="margin-top:8px">Total waktu tugas: ${mmss(rs.reduce((a,r)=>a+r.ms,0))}. Buka “Lihat hasil” untuk tabel lengkap dan ekspor.</p>`:'<p class="bench">Belum ada sesi aktif. Total tersimpan: '+DB.sessions.filter(s=>s.end&&!s.batal).length+' sesi, '+DB.results.length+' hasil tugas.</p>'}</div>`; }
-
-/* ---------- closing ---------- */
-const END={};
-function openEnd(){ if(S.task){ toast('Selesaikan tugas yang sedang berjalan dulu'); return; }
-  Object.assign(END,{value:S.sess.value||0,ease:S.sess.ease||0,nps:S.sess.nps==null?-1:S.sess.nps});
-  $('endQ').innerHTML=CLOSING.map(c=>`<div class="endq"><b>${esc(c.judul)}</b><ul>${c.q.map(q=>`<li>${esc(q)}</li>`).join('')}</ul><textarea rows="3" data-c="${c.id}" placeholder="Jawaban / kutipan…">${esc((S.sess.closing||{})[c.id]||'')}</textarea></div>`).join('');
-  document.querySelectorAll('#mEnd .score').forEach(sc=>{ const k=sc.dataset.k, lo=sc.dataset.min?0:1; const box=sc.querySelector('.nums'); box.className='nums'+(lo?' n10':'');
-    box.innerHTML=Array.from({length:11-lo},(_,i)=>i+lo).map(n=>`<button data-n="${n}" class="${END[k]===n?'on':''}">${n}</button>`).join('');
-    box.querySelectorAll('button').forEach(b=>b.onclick=()=>{ END[k]=+b.dataset.n; box.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); }); });
-  $('endWhy').value=S.sess.alasan||''; $('endOne').value=S.sess.satuHal||'';
-  const rs=latestBy(sessResults()); const ck=S.sess.ck||{};
-  $('endCk').innerHTML=CHECKLIST.map(c=>{ let v=ck[c.id]; if(v==null&&c.auto){ const tid=(c.auto.toString().match(/r\.(t\d+)/)||[])[1]; if(tid&&rs[tid]) v=c.auto(rs)?'Y':'N'; } return `<div class="ckrow" data-k="${c.id}"><span>${esc(c.t)}</span><div class="yn"><button class="y ${v==='Y'?'on':''}">Y</button><button class="n ${v==='N'?'on':''}">N</button></div></div>`; }).join('');
-  $('endCk').querySelectorAll('.ckrow').forEach(row=>row.querySelectorAll('button').forEach(b=>b.onclick=()=>{ row.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b&&!b.classList.contains('on')?true:false)); }));
-  show('mEnd'); }
-$('endCancel').onclick=()=>show('mEnd',false);
-$('endSave').onclick=()=>{ if(!END.value||!END.ease||END.nps<0){ if(!confirm('Skor Value/Ease/Rekomendasi belum lengkap. Tetap simpan?')) return; }
-  const s=S.sess; s.closing={}; document.querySelectorAll('#endQ textarea').forEach(a=>s.closing[a.dataset.c]=a.value.trim());
-  s.value=END.value||''; s.ease=END.ease||''; s.nps=END.nps>=0?END.nps:''; s.alasan=$('endWhy').value.trim(); s.satuHal=$('endOne').value.trim();
-  s.ck={}; $('endCk').querySelectorAll('.ckrow').forEach(row=>{ const on=row.querySelector('button.on'); s.ck[row.dataset.k]=on?on.textContent:''; });
-  s.end=Date.now(); s.durasi_detik=Math.round((s.end-s.start)/1000); DB.active=null; save(); S.sess=null; show('mEnd',false); P.reset('01'); renderAll(); toast('Sesi tersimpan ('+mmss(s.durasi_detik*1000)+')'); openRes(); };
-
-/* ---------- results & export ---------- */
-const TCOLS=[['tanggal','Tanggal'],['peserta','Peserta'],['pewawancara','Pewawancara'],['kode','Kode'],['judul','Tugas'],['status','Status'],['tanpa_bantuan','Berhasil tanpa bantuan'],['assisted','Dibantu'],['detik','Waktu (dtk)'],['target_s','Target (dtk)'],['clicks','Klik'],['target_klik','Target klik'],['miss','Klik meleset'],['seq','SEQ (1-7)'],['sev','Keparahan'],['cek','Cek jawaban'],['note','Catatan'],['jam_mulai','Jam mulai'],['jam_selesai','Jam selesai'],['jalur','Jalur layar'],['tap','Urutan tap'],['sesi','ID sesi']];
-const SCOLS=[['id','ID sesi'],['tanggal','Tanggal'],['inisial','Peserta'],['umur','Umur'],['kampus','Kampus/pekerjaan'],['frek','Frekuensi manjat'],['pewawancara','Pewawancara'],['perangkat','Perangkat'],['izin','Izin rekam'],['jam_mulai','Jam mulai'],['jam_selesai','Jam selesai'],['durasi','Durasi sesi (mnt:dtk)'],['n_tugas','Jumlah tugas'],['berhasil_pct','% berhasil tanpa bantuan'],['seq_avg','SEQ rata-rata'],['value','Value (1-10)'],['ease','Ease (1-10)'],['nps','Rekomendasi (0-10)'],['alasan','Alasan skor'],['satuHal','Satu hal yang diubah'],['c42','C4.2 Verifikasi perubahan'],['c43','C4.3 Perbandingan'],['c44','C4.4 Harapan fitur'],['cD','D. Penutup']].concat(CHECKLIST.map((c,i)=>[c.id,'K'+(i+1)+' '+c.t]));
+/* ---------- panel tim peneliti ---------- */
 const yn=b=>b===true?'Ya':b===false?'Tidak':'';
-function tRow(r){ return Object.assign({},r,{detik:sec1(r.ms),assisted:yn(r.assisted),tanpa_bantuan:r.success===null?'':yn(r.tanpa_bantuan),jam_mulai:jam(r.mulai),jam_selesai:jam(r.selesai)}); }
-function sRow(s){ const rs=Object.values(latestBy(DB.results.filter(r=>r.sesi===s.id))).filter(r=>r.task!=='t0'); const seqs=rs.filter(r=>r.seq).map(r=>+r.seq);
-  return Object.assign({},s,s.closing||{},s.ck||{},{jam_mulai:jam(s.start),jam_selesai:s.end?jam(s.end):'(berjalan)',durasi:s.end?mmss(s.end-s.start):'',inisial:s.inisial+(s.batal?' (dibatalkan)':''),n_tugas:rs.length,berhasil_pct:rs.length?Math.round(rs.filter(r=>r.tanpa_bantuan).length/rs.length*100):'',seq_avg:seqs.length?(seqs.reduce((a,b)=>a+b,0)/seqs.length).toFixed(2):''}); }
+const TCOLS=[['tanggal','Tanggal'],['nama','Responden'],['kode','Kode'],['judul','Tugas'],['status','Status'],['berhasil','Berhasil'],['detik','Waktu (dtk)'],['target_s','Target (dtk)'],['clicks','Klik'],['target_klik','Target klik'],['miss','Klik meleset'],['restarts','Ulang'],['seq','SEQ (1-7)'],['mc','Jawaban pilihan'],['mcBenar','Jawaban benar'],['open','Jawaban terbuka'],['com','Komentar'],['cek','Cek otomatis'],['jam_mulai','Jam mulai'],['jam_selesai','Jam selesai'],['jalur','Jalur layar'],['tap','Urutan tap'],['sesi','ID responden']];
+const SCOLS=[['id','ID responden'],['tanggal','Tanggal'],['nama','Responden'],['umur','Umur'],['frek','Frekuensi manjat'],['layar','Layar'],['jam_mulai','Jam mulai'],['jam_selesai','Jam selesai'],['durasi','Durasi sesi'],['n','Tugas dikerjakan'],['ok','Berhasil'],['pct','% berhasil'],['seqAvg','SEQ rata-rata'],['totTask','Total waktu tugas'],['ease','Mudah (1-10)'],['value','Berguna (1-10)'],['nps','Rekomendasi (0-10)'],['suka','Paling disukai'],['ubah','Bingung / ingin diubah']].concat(CHECKLIST.map((c,i)=>[c.id,'K'+(i+1)+' '+c.t]));
+const tRow=r=>Object.assign({},r,{berhasil:yn(r.success),detik:dtk(r.ms),mcBenar:yn(r.mcOk),jam_mulai:jam(r.mulai),jam_selesai:jam(r.selesai)});
+function sRow(s){ const m=resOf(s.id); const rs=Object.values(m).filter(r=>r.task!=='t0'); const seqs=rs.filter(r=>r.seq).map(r=>+r.seq); const ok=rs.filter(r=>r.success).length;
+  const ck={}; CHECKLIST.forEach(c=>{ const v=c.f(m); ck[c.id]=v?'Y':(v===false||v===null||v===undefined)&&Object.keys(m).length?'N':''; });
+  return Object.assign({},s,s.final||{},ck,{jam_mulai:jam(s.start),jam_selesai:s.end?jam(s.end):'(belum selesai)',durasi:s.end?mmss(s.end-s.start):'',n:Object.keys(m).length,ok,pct:rs.length?Math.round(ok/rs.length*100)+'%':'',seqAvg:seqs.length?(seqs.reduce((a,b)=>a+b,0)/seqs.length).toFixed(2):'',totTask:mmss(rs.reduce((a,r)=>a+r.ms,0))}); }
 function csv(rows,cols,sep){ const q=v=>{ v=String(v==null?'':v); return /[";,\n\t]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }; return [cols.map(c=>q(c[1])).join(sep)].concat(rows.map(r=>cols.map(c=>q(r[c[0]])).join(sep))).join('\n'); }
 function dl(name,text,type){ const b=new Blob([text],{type:type||'text/csv;charset=utf-8'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },500); }
 const stamp=()=>{ const d=new Date(); return tgl(d)+'_'+pad(d.getHours())+pad(d.getMinutes()); };
 $('dlTasks').onclick=()=>dl('BoulderBuds_W2_hasil-tugas_'+stamp()+'.csv','﻿'+csv(DB.results.map(tRow),TCOLS,';'));
-$('dlSess').onclick=()=>dl('BoulderBuds_W2_sesi_'+stamp()+'.csv','﻿'+csv(DB.sessions.map(sRow),SCOLS,';'));
-$('cpTsv').onclick=async()=>{ const txt=csv(DB.results.map(tRow),TCOLS,'\t'); try{ await navigator.clipboard.writeText(txt); toast('Tabel tugas disalin — tempel di Google Sheets'); }catch(e){ toast('Browser menolak akses clipboard'); } };
-$('dlJson').onclick=()=>dl('BoulderBuds_W2_cadangan_'+stamp()+'.json',JSON.stringify(DB,null,1),'application/json');
-$('upJson').onchange=e=>{ const f=e.target.files[0]; if(!f) return; f.text().then(tx=>{ const d=JSON.parse(tx); const ids=new Set(DB.results.map(r=>r.id)), sid=new Set(DB.sessions.map(s=>s.id)); let a=0;
-  (d.sessions||[]).forEach(s=>{ if(!sid.has(s.id)){ DB.sessions.push(s); a++; } }); (d.results||[]).forEach(r=>{ if(!ids.has(r.id)){ DB.results.push(r); a++; } }); save(); openRes(); toast(a+' data digabungkan'); }).catch(()=>toast('File tidak bisa dibaca')); e.target.value=''; };
-$('clrAll').onclick=()=>{ if(!confirm('Hapus SEMUA sesi dan hasil tugas di browser ini? Unduh CSV/cadangan dulu kalau masih perlu. Tindakan ini tidak bisa dibatalkan.')) return; DB={sessions:[],results:[],active:null}; S.sess=null; save(); renderAll(); openRes(); };
-$('resClose').onclick=()=>show('mRes',false);
-$('btnRes').onclick=openRes;
-function openRes(){ const per=T.filter(t=>!t.five).map(t=>{ const rs=Object.values(DB.sessions.reduce((m,s)=>{ const r=latestBy(DB.results.filter(x=>x.sesi===s.id))[t.id]; if(r) m[s.id]=r; return m; },{}));
-    const ok=rs.filter(r=>r.tanpa_bantuan).length; const tm=rs.filter(r=>r.success).map(r=>r.ms).sort((a,b)=>a-b); const med=tm.length?tm[Math.floor((tm.length-1)/2)]:null; const seqs=rs.filter(r=>r.seq).map(r=>+r.seq);
-    return `<tr><td>${t.kode}</td><td>${esc(t.title)}</td><td>${rs.length}</td><td>${rs.length?Math.round(ok/rs.length*100)+'%':'–'}</td><td>${med!=null?sec1(med)+' dtk':'–'} <span style="color:var(--ink3)">/ ${t.sec}</span></td><td>${rs.length?(rs.reduce((a,r)=>a+r.clicks,0)/rs.length).toFixed(1):'–'} <span style="color:var(--ink3)">/ ${t.min}</span></td><td>${seqs.length?(seqs.reduce((a,b)=>a+b,0)/seqs.length).toFixed(1):'–'}</td></tr>`; }).join('');
-  const sess=DB.sessions.slice().reverse().map(sRow).map(s=>`<tr><td>${esc(s.inisial)}</td><td>${esc(s.pewawancara)}</td><td>${s.tanggal}</td><td>${s.jam_mulai}–${s.jam_selesai}</td><td>${s.durasi}</td><td>${s.n_tugas}</td><td>${s.berhasil_pct===''?'–':s.berhasil_pct+'%'}</td><td>${s.seq_avg||'–'}</td><td>${s.value||'–'} / ${s.ease||'–'} / ${s.nps===''||s.nps==null?'–':s.nps}</td></tr>`).join('');
-  const rows=DB.results.slice().reverse().map(tRow).map(r=>`<tr><td>${r.tanggal} ${r.jam_mulai}</td><td>${esc(r.peserta)}</td><td>${r.kode}</td><td>${esc(r.judul)}</td><td><span class="pill ${r.success===false?'no':r.success?'ok':''}">${esc(r.status)}</span>${r.assisted==='Ya'?' <span class="pill warn">dibantu</span>':''}</td><td>${r.detik}</td><td>${r.clicks}/${r.target_klik}</td><td>${r.miss}</td><td>${r.seq||'–'}</td><td>${esc(r.cek)}</td><td>${esc((r.note||'').slice(0,120))}</td></tr>`).join('');
-  $('resBody').innerHTML=`<h4>Rekap per tugas (semua sesi)</h4><div class="tblwrap"><table class="res"><thead><tr><th>Kode</th><th>Tugas</th><th>n</th><th>Berhasil tanpa bantuan</th><th>Median waktu / target</th><th>Rata-rata klik / target</th><th>SEQ</th></tr></thead><tbody>${per}</tbody></table></div>
-   <h4>Sesi (${DB.sessions.length})</h4><div class="tblwrap"><table class="res"><thead><tr><th>Peserta</th><th>Pewawancara</th><th>Tanggal</th><th>Jam</th><th>Durasi</th><th>Tugas</th><th>Berhasil</th><th>SEQ</th><th>Value / Ease / Rek.</th></tr></thead><tbody>${sess||'<tr><td colspan="9">Belum ada sesi.</td></tr>'}</tbody></table></div>
-   <h4>Semua hasil tugas (${DB.results.length})</h4><div class="tblwrap"><table class="res"><thead><tr><th>Waktu</th><th>Peserta</th><th>Kode</th><th>Tugas</th><th>Status</th><th>Dtk</th><th>Klik</th><th>Meleset</th><th>SEQ</th><th>Cek</th><th>Catatan</th></tr></thead><tbody>${rows||'<tr><td colspan="11">Belum ada hasil.</td></tr>'}</tbody></table></div>`;
-  openPanel(false); show('mRes'); }
+$('dlSess').onclick=()=>dl('BoulderBuds_W2_responden_'+stamp()+'.csv','﻿'+csv(DB.sessions.map(sRow),SCOLS,';'));
+$('cpTsv').onclick=async()=>{ try{ await navigator.clipboard.writeText(csv(DB.results.map(tRow),TCOLS,'\t')); toast('Tabel tugas disalin — tempel di Google Sheets'); }catch(e){ toast('Browser menolak akses clipboard'); } };
+$('dlJson').onclick=()=>dl('BoulderBuds_W2_cadangan_'+stamp()+'.json',JSON.stringify({sessions:DB.sessions,results:DB.results}),'application/json');
+$('clrAll').onclick=()=>{ if(!confirm('Hapus SEMUA data responden di browser ini? Unduh CSV/cadangan dulu kalau masih perlu. Tidak bisa dibatalkan.')) return; DB={sessions:[],results:[],cur:null}; save(); openRes(); };
+function merge(d){ let n=0; const sid=new Set(DB.sessions.map(s=>s.id)), rid=new Set(DB.results.map(r=>r.id));
+  const ss=d.s?[d.s]:(d.sessions||[]), rr=d.r||d.results||[];
+  ss.forEach(s=>{ if(s&&!sid.has(s.id)){ DB.sessions.push(s); n++; } }); rr.forEach(r=>{ if(!rid.has(r.id)){ DB.results.push(r); } }); return n; }
+$('impGo').onclick=async()=>{ const codes=$('impTxt').value.match(/BB2z?\.[A-Za-z0-9+/=]+/g)||[]; let n=0, bad=0;
+  for(const c of codes){ try{ n+=merge(await dec(c)); }catch(e){ bad++; } }
+  save(); $('impTxt').value=''; openRes(); toast(n+' responden diimpor'+(bad?' · '+bad+' teks rusak':'')); };
+$('impFile').onchange=async e=>{ let n=0; for(const f of e.target.files){ try{ n+=merge(JSON.parse(await f.text())); }catch(x){} } save(); e.target.value=''; openRes(); toast(n+' responden diimpor'); };
+$('resClose').onclick=()=>$('mRes').classList.remove('show');
+document.querySelectorAll('[data-res]').forEach(b=>b.onclick=openRes);
+function openRes(){
+  const per=T.map(t=>{ const rs=DB.sessions.map(s=>resOf(s.id)[t.id]).filter(Boolean); const ok=rs.filter(r=>r.success).length;
+    const tm=rs.filter(r=>r.success).map(r=>r.ms).sort((a,b)=>a-b); const med=tm.length?tm[Math.floor((tm.length-1)/2)]:null; const seqs=rs.filter(r=>r.seq).map(r=>+r.seq); const mcs=rs.filter(r=>r.mcOk!=null);
+    return `<tr><td>${t.kode}</td><td>${esc(t.title)}</td><td>${rs.length}</td><td>${t.five?'–':rs.length?Math.round(ok/rs.length*100)+'%':'–'}</td><td>${med!=null?dtk(med)+' dtk':'–'}${t.sec?` <span style="color:var(--ink3)">/ ${t.sec}</span>`:''}</td><td>${rs.length&&!t.five?(rs.reduce((a,r)=>a+r.clicks,0)/rs.length).toFixed(1):'–'}${t.min?` <span style="color:var(--ink3)">/ ${t.min}</span>`:''}</td><td>${seqs.length?(seqs.reduce((a,b)=>a+b,0)/seqs.length).toFixed(1):'–'}</td><td>${mcs.length?Math.round(mcs.filter(r=>r.mcOk).length/mcs.length*100)+'%':'–'}</td></tr>`; }).join('');
+  const ses=DB.sessions.slice().reverse().map(sRow).map(s=>`<tr><td>${esc(s.nama)}</td><td>${s.tanggal}</td><td>${s.jam_mulai}–${s.jam_selesai}</td><td>${s.durasi||'–'}</td><td>${s.n}/${T.length}</td><td>${s.pct||'–'}</td><td>${s.seqAvg||'–'}</td><td>${s.ease??'–'} / ${s.value??'–'} / ${s.nps??'–'}</td><td>${esc(s.ubah||'')}</td></tr>`).join('');
+  const all=DB.results.slice().reverse().map(tRow).map(r=>`<tr><td>${esc(r.nama)}</td><td>${r.kode}</td><td><span class="pill ${r.success?'ok':r.success===false?'no':''}">${esc(r.status)}</span></td><td>${r.detik}</td><td>${r.clicks}</td><td>${r.miss}</td><td>${r.seq||'–'}</td><td>${esc(r.mc)}${r.mcOk===false?' <span class="pill no">salah</span>':''}</td><td>${esc(r.open||r.com)}</td><td>${esc(r.cek)}</td><td>${r.jam_mulai}</td></tr>`).join('');
+  $('resBody').innerHTML=`<h3>Rekap per tugas</h3><div class="tblwrap"><table class="res"><thead><tr><th>Kode</th><th>Tugas</th><th>n</th><th>Berhasil</th><th>Median waktu / target</th><th>Rata klik / target</th><th>SEQ</th><th>Jawaban benar</th></tr></thead><tbody>${per}</tbody></table></div>
+   <h3>Responden (${DB.sessions.length})</h3><div class="tblwrap"><table class="res"><thead><tr><th>Nama</th><th>Tanggal</th><th>Jam</th><th>Durasi</th><th>Tugas</th><th>Berhasil</th><th>SEQ</th><th>Mudah / Berguna / Rek.</th><th>Bingung / ubah</th></tr></thead><tbody>${ses||'<tr><td colspan="9">Belum ada data.</td></tr>'}</tbody></table></div>
+   <h3>Semua hasil tugas (${DB.results.length})</h3><div class="tblwrap"><table class="res"><thead><tr><th>Nama</th><th>Kode</th><th>Status</th><th>Dtk</th><th>Klik</th><th>Meleset</th><th>SEQ</th><th>Pilihan</th><th>Jawaban / komentar</th><th>Cek</th><th>Mulai</th></tr></thead><tbody>${all||'<tr><td colspan="11">Belum ada data.</td></tr>'}</tbody></table></div>`;
+  $('mRes').classList.add('show'); }
 
-/* ---------- tools ---------- */
-$('optHot').onchange=e=>P.setHot(e.target.checked);
-$('btnReset').onclick=()=>{ if(S.task){ toast('Hentikan tugas dulu'); return; } P.reset('01'); toast('Prototipe direset ke layar Masuk'); };
-$('jump').innerHTML='<option value="">— pilih layar —</option>'+BB.frames.filter(f=>!/anim/.test(f.n)).map(f=>`<option value="${f.n.split(' ')[0]}">${esc(f.n)}</option>`).join('');
-$('jump').onchange=e=>{ const c=e.target.value; e.target.value=''; if(!c) return; if(S.task){ toast('Tidak bisa lompat saat tugas berjalan'); return; } if(/^1[01]|^02[HI]$/.test(c)) P.go(c); else P.reset(c); openPanel(false); };
-function openPanel(on){ $('side').classList.toggle('open',on); }
-$('btnPanel').onclick=()=>openPanel(!$('side').classList.contains('open'));
-$('stage').addEventListener('click',e=>{ if(window.innerWidth<=820&&$('side').classList.contains('open')) openPanel(false); },true);
-window.addEventListener('beforeunload',e=>{ if(S.task&&!S.done){ e.preventDefault(); e.returnValue=''; } });
-
-function renderAll(){ renderSess(); renderTasks(); renderSum(); hud(); fit(); }
-renderAll();
+/* ---------- mulai ---------- */
+const s0=sess();
+if(s0&&!s0.end){ renderList(); view('vList'); } else { if(s0&&s0.end){ renderThanks(); view('vThanks'); } else view('vHome'); }
 })();
