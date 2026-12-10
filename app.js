@@ -27,7 +27,7 @@ function fit(){ const st=$('stage'); if(!st.clientWidth) return; const mob=windo
 window.addEventListener('resize',()=>{ if(!lockH) fit(); });
 /* saat mengetik di prototipe, keyboard HP tidak boleh membuat layar mengecil/bergeser */
 let lockH=0;
-$('phone').addEventListener('focusin',e=>{ if(!e.target.classList.contains('ty')||window.innerWidth>820) return; lockH=$('vTask').offsetHeight; $('vTask').style.height=lockH+'px'; });
+$('vTask').addEventListener('focusin',e=>{ if(!(e.target.classList.contains('ty')||e.target.closest('#mPost'))||window.innerWidth>820||lockH) return; lockH=$('vTask').offsetHeight; $('vTask').style.height=lockH+'px'; });
 $('phone').addEventListener('focusout',()=>{ setTimeout(()=>{ if(document.activeElement&&document.activeElement.classList.contains('ty')) return; lockH=0; $('vTask').style.height=''; fit(); },120); });
 
 /* ---------- 1. pembuka ---------- */
@@ -80,16 +80,18 @@ function openPost(){ const t=S.task, r=S.last; Object.assign(A,{seq:0,mc:null,hb
     :r.status==='Menyerah'?'<div class="ico">🙂</div><h2>Tidak apa-apa</h2><p>Ini justru membantu kami menemukan bagian yang membingungkan.</p>'
     :'<div class="ico">👍</div><h2>Oke, tercatat</h2>';
   let h='';
-  h+=`<div class="q"><p>Seberapa mudah tugas tadi?</p><div class="seq" id="pSeq">${[1,2,3,4,5,6,7].map(n=>`<button data-n="${n}">${n}</button>`).join('')}</div><div class="ends"><span>Sangat sulit</span><span>Sangat mudah</span></div></div>`;
-  h+=`<div class="q"><p>Ada yang menghambat? <small>(boleh lebih dari satu)</small></p><div class="chips" id="pHb">${HAMBATAN.map((o,i)=>`<button data-i="${i}">${esc(o)}</button>`).join('')}</div></div>`;
-  if(t.mc) h+=`<div class="q"><p>${esc(t.mc.q)}</p><div class="opts" id="pMc">${t.mc.o.map((o,i)=>`<button data-i="${i}">${esc(o)}</button>`).join('')}</div></div>`;
+  h+=`<div class="q"><p>Seberapa mudah tugas tadi?</p><div class="seq" id="pSeq">${[1,2,3,4,5,6,7].map(n=>`<button data-n="${n}">${n}</button>`).join('')}</div><div class="ends"><span>Sangat sulit</span><span>Sangat mudah</span></div><textarea class="why" data-k="seqWhy" rows="1" placeholder="Kenapa angka itu? (opsional)"></textarea></div>`;
+  h+=`<div class="q"><p>Ada yang menghambat? <small>(boleh lebih dari satu)</small></p><div class="chips" id="pHb">${HAMBATAN.map((o,i)=>`<button data-i="${i}">${esc(o)}</button>`).join('')}</div><textarea class="why" data-k="hbWhy" rows="1" placeholder="Ceritakan hambatannya (opsional)"></textarea></div>`;
+  if(t.mc) h+=`<div class="q"><p>${esc(t.mc.q)}</p><div class="opts" id="pMc">${t.mc.o.map((o,i)=>`<button data-i="${i}">${esc(o)}</button>`).join('')}</div><textarea class="why" data-k="mcWhy" rows="1" placeholder="Kenapa? / jelaskan (opsional)"></textarea></div>`;
   (t.open||[]).forEach((o,i)=>{ h+=`<div class="q"><p>${esc(o.q)}${o.opt?' <small>(opsional)</small>':''}</p><textarea class="pOpen" data-i="${i}" rows="2" placeholder="${esc(o.ph||'Tulis singkat')}"></textarea></div>`; });
   $('pBody').innerHTML=h;
   if($('pSeq')) $('pSeq').querySelectorAll('button').forEach(b=>b.onclick=()=>{ A.seq=+b.dataset.n; $('pSeq').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); });
   $('pHb').querySelectorAll('button').forEach(b=>b.onclick=()=>{ const i=+b.dataset.i; if(A.hb.has(i)) A.hb.delete(i); else { A.hb.add(i); if(i===0) A.hb=new Set([0]); else A.hb.delete(0); }
     $('pHb').querySelectorAll('button').forEach(x=>x.classList.toggle('on',A.hb.has(+x.dataset.i))); });
   if($('pMc')) $('pMc').querySelectorAll('button').forEach(b=>b.onclick=()=>{ A.mc=+b.dataset.i; $('pMc').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); });
-  $('mPost').classList.add('show'); }
+  const m=$('mPost'); if(m.parentNode!==$('vTask')) $('vTask').insertBefore(m,$('stage'));
+  m.classList.add('side','show'); m.classList.remove('mini'); $('vTask').classList.add('posting'); m.querySelector('.msheet').scrollTop=0; fit(); }
+$('pTog').onclick=()=>{ $('mPost').classList.toggle('mini'); fit(); };
 $('pSave').onclick=()=>{ const t=S.task, r=S.last;
   if(!A.seq){ toast('Pilih angka 1–7 dulu ya'); return; }
   if(!A.hb.size){ toast('Pilih hambatannya, atau "Lancar" kalau tidak ada'); return; }
@@ -100,18 +102,19 @@ $('pSave').onclick=()=>{ const t=S.task, r=S.last;
   const s=sess();
   DB.results=DB.results.filter(x=>!(x.sesi===s.id&&x.task===t.id));
   DB.results.push({id:'X'+Date.now().toString(36),sesi:s.id,nama:s.nama,tanggal:tgl(S.wall0),task:t.id,kode:t.kode,judul:t.title,success:r.success,status:r.status,ms:Math.round(r.ms),target_s:t.sec||'',clicks:S.clicks,target_klik:t.min||'',miss:S.miss,restarts:S.restarts,
-    seq:A.seq||'',mc:t.mc&&A.mc!=null?t.mc.o[A.mc]:'',mcOk:t.mc&&t.mc.a>=0&&A.mc!=null?A.mc===t.mc.a:null,hambatan:[...A.hb].sort().map(i=>HAMBATAN[i]).join('; '),open:openTxt,cek:r.cek,
+    seq:A.seq||'',mc:t.mc&&A.mc!=null?t.mc.o[A.mc]:'',mcOk:t.mc&&t.mc.a>=0&&A.mc!=null?A.mc===t.mc.a:null,hambatan:[...A.hb].sort().map(i=>HAMBATAN[i]).join('; '),open:openTxt,...Object.fromEntries([...$('pBody').querySelectorAll('.why')].map(a=>[a.dataset.k,a.value.trim()])),cek:r.cek,
     jalur:S.path.join(' > '),tap:S.tapLog.join(' | '),mulai:S.wall0,selesai:r.selesai});
-  save(); sync(s.id); $('mPost').classList.remove('show'); S.task=null; P.reset('01'); renderList(); view('vList'); };
+  save(); sync(s.id); $('mPost').classList.remove('show'); $('vTask').classList.remove('posting'); S.task=null; P.reset('01'); renderList(); view('vList'); };
 window.addEventListener('beforeunload',e=>{ if(S.task&&!S.done){ e.preventDefault(); e.returnValue=''; } });
 
 /* ---------- 4. penilaian akhir ---------- */
 const F={};
+const whyF=q=>q.why?`<p class="whyq">${esc(q.why.q)}${q.why.opt?' <small>(opsional)</small>':''}</p><textarea class="why" data-q="${q.id}Why" rows="1" placeholder="Tulis singkat">${esc(F[q.id+'Why']||'')}</textarea>`:'';
 function renderFinal(){ const s=sess(); Object.assign(F,(s&&s.final)||{});
   $('finalQ').innerHTML=FINAL.map(q=>q.type==='sec'?`<h3 class="fsec">${esc(q.q)}</h3>`:q.type==='chips'
-    ?`<div class="q"><p>${esc(q.q)}${q.multi?' <small>(boleh lebih dari satu)</small>':''}</p><div class="chips fc" data-q="${q.id}" data-m="${q.multi?1:''}">${q.o.map(o=>`<button class="${[].concat(F[q.id]||[]).includes(o)?'on':''}">${esc(o)}</button>`).join('')}</div></div>`
+    ?`<div class="q"><p>${esc(q.q)}${q.multi?' <small>(boleh lebih dari satu)</small>':''}</p><div class="chips fc" data-q="${q.id}" data-m="${q.multi?1:''}">${q.o.map(o=>`<button class="${[].concat(F[q.id]||[]).includes(o)?'on':''}">${esc(o)}</button>`).join('')}</div>${whyF(q)}</div>`
     :q.type==='scale'
-    ?`<div class="q"><p>${esc(q.q)}</p><div class="scale ${q.max-q.min===10?'s11':q.max-q.min===6?'s7':q.max-q.min===4?'s5':''}" data-q="${q.id}">${Array.from({length:q.max-q.min+1},(_,i)=>i+q.min).map(n=>`<button data-n="${n}" class="${F[q.id]===n?'on':''}">${n}</button>`).join('')}</div><div class="ends"><span>${esc(q.lo)}</span><span>${esc(q.hi)}</span></div></div>`
+    ?`<div class="q"><p>${esc(q.q)}</p><div class="scale ${q.max-q.min===10?'s11':q.max-q.min===6?'s7':q.max-q.min===4?'s5':''}" data-q="${q.id}">${Array.from({length:q.max-q.min+1},(_,i)=>i+q.min).map(n=>`<button data-n="${n}" class="${F[q.id]===n?'on':''}">${n}</button>`).join('')}</div><div class="ends"><span>${esc(q.lo)}</span><span>${esc(q.hi)}</span></div>${whyF(q)}</div>`
     :`<div class="q">${q.note?`<div class="fnote">${esc(q.note)}</div>`:''}<p>${esc(q.q)}${q.opt?' <small>(opsional)</small>':''}</p><textarea data-q="${q.id}" rows="2" placeholder="${q.opt?'Tulis singkat':'Boleh singkat, boleh juga &quot;tidak ada&quot;'}">${esc(F[q.id]||'')}</textarea></div>`).join('');
   $('finalQ').querySelectorAll('.fc').forEach(c=>c.querySelectorAll('button').forEach(b=>b.onclick=()=>{ const id=c.dataset.q, v=b.textContent;
     if(c.dataset.m){ const a=[].concat(F[id]||[]); F[id]=a.includes(v)?a.filter(x=>x!==v):a.concat(v); } else F[id]=v;
@@ -119,6 +122,7 @@ function renderFinal(){ const s=sess(); Object.assign(F,(s&&s.final)||{});
   $('finalQ').querySelectorAll('.scale').forEach(sc=>sc.querySelectorAll('button').forEach(b=>b.onclick=()=>{ F[sc.dataset.q]=+b.dataset.n; sc.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); })); }
 $('fSave').onclick=()=>{ $('finalQ').querySelectorAll('textarea').forEach(a=>F[a.dataset.q]=a.value.trim());
   const miss=FINAL.filter(q=>q.id&&!q.opt&&(q.type==='text'?String(F[q.id]||'').length<2:(F[q.id]==null||(Array.isArray(F[q.id])&&!F[q.id].length))));
+  FINAL.forEach(q=>{ if(q.why&&!q.why.opt&&String(F[q.id+'Why']||'').length<2) miss.push({id:q.id+'Why'}); });
   if(miss.length){ toast('Masih ada '+miss.length+' pertanyaan yang belum dijawab'); const el=$('finalQ').querySelector(`[data-q="${miss[0].id}"]`); if(el){ el.scrollIntoView({block:'center',behavior:'smooth'}); if(el.tagName==='TEXTAREA') el.focus({preventScroll:true}); } return; }
   const s=sess(); s.final=Object.assign({},F); s.end=Date.now(); s.durasi_detik=Math.round((s.end-s.start)/1000); save(); view('vThanks'); renderThanks(); };
 
@@ -148,8 +152,8 @@ $('sNew').onclick=()=>{ DB.cur=null; save(); $('fNama').value=''; $('fUmur').val
 
 /* ---------- panel tim peneliti ---------- */
 const yn=b=>b===true?'Ya':b===false?'Tidak':'';
-const TCOLS=[['tanggal','Tanggal'],['nama','Responden'],['kode','Kode'],['judul','Tugas'],['status','Status'],['berhasil','Berhasil'],['detik','Waktu (dtk)'],['target_s','Target (dtk)'],['clicks','Klik'],['target_klik','Target klik'],['miss','Klik meleset'],['restarts','Ulang'],['seq','SEQ (1-7)'],['mc','Jawaban pilihan'],['mcBenar','Jawaban benar'],['hambatan','Hambatan'],['open','Jawaban terbuka'],['cek','Cek otomatis'],['jam_mulai','Jam mulai'],['jam_selesai','Jam selesai'],['jalur','Jalur layar'],['tap','Urutan tap'],['sesi','ID responden']];
-const SCOLS=[['id','ID responden'],['tanggal','Tanggal'],['nama','Responden'],['umur','Umur'],['frek','Frekuensi manjat'],['layar','Layar'],['jam_mulai','Jam mulai'],['jam_selesai','Jam selesai'],['durasi','Durasi sesi'],['n','Tugas dikerjakan'],['ok','Berhasil'],['pct','% berhasil'],['seqAvg','SEQ rata-rata'],['totTask','Total waktu tugas'],['mingguan','Mau isi tiap minggu (1-5)'],['mingguanWhy','Alasan (isi tiap minggu)'],['cepat','Lebih cepat'],['jelas','Lebih jelas siapa ikut'],['pakai','Akan dipakai bareng teman'],['syaratTeman','Syarat teman mau pakai'],['temanMalas','Jika teman malas isi'],['bayar','Fitur layak bayar'],['suka','Paling disukai'],['bingung','Paling bikin bingung/kesal'],['ubah','Satu hal diubah'],['kurang','Diharapkan tapi tidak ada'],['kalimat','Satu kalimat ke teman'],['value','Berharga (1-10)'],['ease','Mudah (1-10)'],['nps','Rekomendasi (0-10)'],['npsWhy','Alasan rekomendasi']].concat(CHECKLIST.map((c,i)=>[c.id,'K'+(i+1)+' '+c.t]));
+const TCOLS=[['tanggal','Tanggal'],['nama','Responden'],['kode','Kode'],['judul','Tugas'],['status','Status'],['berhasil','Berhasil'],['detik','Waktu (dtk)'],['target_s','Target (dtk)'],['clicks','Klik'],['target_klik','Target klik'],['miss','Klik meleset'],['restarts','Ulang'],['seq','SEQ (1-7)'],['seqWhy','Alasan SEQ'],['mc','Jawaban pilihan'],['mcWhy','Alasan jawaban pilihan'],['mcBenar','Jawaban benar'],['hambatan','Hambatan'],['hbWhy','Cerita hambatan'],['open','Jawaban terbuka'],['cek','Cek otomatis'],['jam_mulai','Jam mulai'],['jam_selesai','Jam selesai'],['jalur','Jalur layar'],['tap','Urutan tap'],['sesi','ID responden']];
+const SCOLS=[['id','ID responden'],['tanggal','Tanggal'],['nama','Responden'],['umur','Umur'],['frek','Frekuensi manjat'],['layar','Layar'],['jam_mulai','Jam mulai'],['jam_selesai','Jam selesai'],['durasi','Durasi sesi'],['n','Tugas dikerjakan'],['ok','Berhasil'],['pct','% berhasil'],['seqAvg','SEQ rata-rata'],['totTask','Total waktu tugas'],['mingguan','Mau isi tiap minggu (1-5)'],['mingguanWhy','Alasan (isi tiap minggu)'],['cepat','Lebih cepat'],['cepatWhy','Alasan lebih cepat'],['jelas','Lebih jelas siapa ikut'],['jelasWhy','Alasan lebih jelas'],['pakai','Akan dipakai bareng teman'],['pakaiWhy','Alasan dipakai'],['syaratTeman','Syarat teman mau pakai'],['bayar','Fitur layak bayar'],['suka','Paling disukai'],['bingung','Paling bikin bingung/kesal'],['ubah','Satu hal diubah'],['kurang','Diharapkan tapi tidak ada'],['kalimat','Satu kalimat ke teman'],['value','Berharga (1-10)'],['valueWhy','Alasan berharga'],['ease','Mudah (1-10)'],['easeWhy','Alasan mudah'],['nps','Rekomendasi (0-10)'],['npsWhy','Alasan rekomendasi']].concat(CHECKLIST.map((c,i)=>[c.id,'K'+(i+1)+' '+c.t]));
 const tRow=r=>Object.assign({},r,{berhasil:yn(r.success),detik:dtk(r.ms),mcBenar:yn(r.mcOk),jam_mulai:jam(r.mulai),jam_selesai:jam(r.selesai)});
 function sRow(s){ const m=resOf(s.id); const rs=Object.values(m); const seqs=rs.filter(r=>r.seq).map(r=>+r.seq); const ok=rs.filter(r=>r.success).length;
   const ck={}; CHECKLIST.forEach(c=>{ const v=c.f(m); ck[c.id]=v?'Y':(v===false||v===null||v===undefined)&&Object.keys(m).length?'N':''; });

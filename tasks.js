@@ -77,13 +77,11 @@ window.TASKS=[
 window.HAMBATAN=['Lancar, tidak ada','Bingung mulai dari mana','Tombol/menu sulit ditemukan','Teks/istilah membingungkan','Langkahnya kebanyakan','Tampilan kurang jelas'];
 window.FINAL=[
  {type:'sec',q:'Kebiasaan & perbandingan'},
- {id:'mingguan',type:'scale',min:1,max:5,q:'Kalau kamu harus mengisi waktu luang ini setiap minggu, seberapa mau kamu melakukannya?',lo:'Tidak mau',hi:'Sangat mau'},
- {id:'mingguanWhy',type:'text',q:'Kenapa?'},
- {id:'cepat',type:'chips',q:'Bandingkan dengan caramu janjian lewat WhatsApp atau Line. Mana yang lebih cepat?',o:['BoulderBuds','WhatsApp / Line','Sama saja']},
- {id:'jelas',type:'chips',q:'Mana yang lebih jelas soal siapa yang ikut?',o:['BoulderBuds','WhatsApp / Line','Sama saja']},
- {id:'pakai',type:'chips',q:'Apakah kamu akan benar-benar memakai ini bersama teman-temanmu?',o:['Ya','Mungkin','Tidak']},
+ {id:'mingguan',type:'scale',min:1,max:5,q:'Kalau kamu harus mengisi waktu luang ini setiap minggu, seberapa mau kamu melakukannya?',lo:'Tidak mau',hi:'Sangat mau',why:{q:'Kenapa?'}},
+ {id:'cepat',type:'chips',q:'Bandingkan dengan caramu janjian lewat WhatsApp atau Line. Mana yang lebih cepat?',o:['BoulderBuds','WhatsApp / Line','Sama saja'],why:{q:'Kenapa?',opt:1}},
+ {id:'jelas',type:'chips',q:'Mana yang lebih jelas soal siapa yang ikut?',o:['BoulderBuds','WhatsApp / Line','Sama saja'],why:{q:'Kenapa?',opt:1}},
+ {id:'pakai',type:'chips',q:'Apakah kamu akan benar-benar memakai ini bersama teman-temanmu?',o:['Ya','Mungkin','Tidak'],why:{q:'Kenapa?',opt:1}},
  {id:'syaratTeman',type:'text',q:'Apa yang harus ada supaya temanmu juga mau memakainya?'},
- {id:'temanMalas',type:'text',q:'Kalau teman satu grupmu malas mengisi jadwal, apa yang akan kamu lakukan?'},
  {id:'bayar',type:'text',note:'Bagian inti seperti koordinasi jadwal gratis. Fitur lanjutan nantinya berbayar sekitar Rp15.000–Rp30.000 per bulan untuk mahasiswa.',q:'Fitur apa yang menurutmu layak dibayar? Kalau tidak ada, kenapa?'},
  {type:'sec',q:'Kesan keseluruhan'},
  {id:'suka',type:'text',q:'Secara keseluruhan, apa yang paling kamu suka dari aplikasi ini?'},
@@ -92,10 +90,9 @@ window.FINAL=[
  {id:'kurang',type:'text',q:'Ada hal yang kamu harapkan ada, tapi tidak ada?'},
  {id:'kalimat',type:'text',q:'Kalau kamu ceritakan aplikasi ini ke temanmu dalam satu kalimat, apa yang kamu bilang?'},
  {type:'sec',q:'Penilaian'},
- {id:'value',type:'scale',min:1,max:10,q:'Seberapa berharga fitur-fitur yang tadi kamu coba buat kamu?',lo:'Tidak berharga',hi:'Sangat berharga'},
- {id:'ease',type:'scale',min:1,max:10,q:'Seberapa mudah aplikasi ini kamu gunakan?',lo:'Sangat sulit',hi:'Sangat mudah'},
- {id:'nps',type:'scale',min:0,max:10,q:'Seberapa besar kemungkinan kamu merekomendasikan BoulderBuds ke teman manjatmu?',lo:'Tidak mungkin',hi:'Pasti'},
- {id:'npsWhy',type:'text',opt:1,q:'Apa alasan utamamu memberi angka itu?'}
+ {id:'value',type:'scale',min:1,max:10,q:'Seberapa berharga fitur-fitur yang tadi kamu coba buat kamu?',lo:'Tidak berharga',hi:'Sangat berharga',why:{q:'Kenapa?',opt:1}},
+ {id:'ease',type:'scale',min:1,max:10,q:'Seberapa mudah aplikasi ini kamu gunakan?',lo:'Sangat sulit',hi:'Sangat mudah',why:{q:'Kenapa?',opt:1}},
+ {id:'nps',type:'scale',min:0,max:10,q:'Seberapa besar kemungkinan kamu merekomendasikan BoulderBuds ke teman manjatmu?',lo:'Tidak mungkin',hi:'Pasti',why:{q:'Apa alasan utamamu memberi angka itu?',opt:1}}
 ];
 /* Checklist Y/N skrip — dihitung otomatis untuk tim */
 window.CHECKLIST=[
