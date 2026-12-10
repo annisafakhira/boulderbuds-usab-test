@@ -49,14 +49,20 @@ function bgOf(fills,w,h){ const L=[]; for(let i=fills.length-1;i>=0;i--){ const 
   if(L.length===1&&fills.length===1&&fills[0].k==='s') return {color:pc(fills[0])};
   return {img:L.join(',')}; }
 
+/* ikon yang gagal diekspor dari Figma (tersembunyi saat ekspor) → pakai SVG ikon bernama sama dari layar lain, diwarnai ulang */
+const DONOR={}; (function scan(n){ if(!n||typeof n!=='object') return; if(/^Icon\//.test(n.n||'')&&n.svg!=null&&!(n.n in DONOR)) DONOR[n.n]=n.svg; (Array.isArray(n.k)?n.k:[]).forEach(scan); if(n.opts) n.opts.forEach(o=>scan(o.node)); })({k:D.frames});
+function fixIcon(t){ if(!t.err||!/^Icon\//.test(t.n||'')||!(t.n in DONOR)) return; let svg=D.svg[DONOR[t.n]]; const c=(Array.isArray(t.k)?t.k:[]).map(k=>k.s&&k.s.p&&k.s.p[0]).find(Boolean);
+  if(c){ const col=pc(c); svg=svg.replace(/stroke:var\([^,]+,#[0-9a-fA-F]+\)/g,'stroke:'+col).replace(/stroke="#[0-9a-fA-F]+"/g,'stroke="'+col+'"'); }
+  t.t='S'; t._svg=svg; delete t.k; delete t.err; }
 function build(t,par,lay,altOf){
   if(t.t==='A') return buildAlt(t,par,lay);
+  fixIcon(t);
   const el=document.createElement('div'); el._t=t; const s=el.style; s.boxSizing='border-box';
   const pAuto=par&&par.L&&!t.ab; const isT=t.t==='T';
   let sh=t.sh, sv=t.sv;
   if(isT){ if(t.ar==='WIDTH_AND_HEIGHT'){ if(sh!=='F') sh='H'; if(sv!=='F') sv='H'; } else if(t.ar==='HEIGHT'){ if(sv!=='F') sv='H'; if(!sh) sh='X'; } else { sh=sh||'X'; sv=sv||'X'; } }
   if(!par){ s.position='relative'; s.width=t.w+'px'; s.height=t.h+'px'; }
-  else if(!pAuto){ s.position='absolute'; s.left=t.x+'px'; s.top=t.y+'px'; s.width=(sh==='H')?'auto':t.w+'px'; s.height=(sv==='H')?'auto':t.h+'px'; }
+  else if(!pAuto){ s.position='absolute'; s.left=t.x+'px'; if(sv==='H'&&t.h>=120&&Math.abs(t.y+t.h-par.h)<1){ s.top='auto'; s.bottom='0px'; } else s.top=t.y+'px'; s.width=(sh==='H')?'auto':t.w+'px'; s.height=(sv==='H')?'auto':t.h+'px'; }
   else { s.position='relative'; s.flexShrink='0'; const dir=par.L.m;
     if(sh==='F'){ if(dir==='H'){ s.flex='1 1 0'; s.minWidth='0'; } else s.alignSelf='stretch'; } else if(sh==='H'){ } else s.width=t.w+'px';
     if(sv==='F'){ if(dir==='V'){ s.flex='1 1 0'; s.minHeight='0'; } else s.alignSelf='stretch'; } else if(sv==='H'){ } else s.height=t.h+'px'; }
@@ -65,7 +71,7 @@ function build(t,par,lay,altOf){
   if(t.op!=null) s.opacity=t.op;
   if(t.rot) { s.transformOrigin='0 0'; s.transform='rotate('+(-t.rot)+'deg)'; }
   if(isT) buildText(el,t,sh);
-  else if(t.t==='S'){ el.innerHTML=D.svg[t.svg]; el.className='svg'; }
+  else if(t.t==='S'){ el.innerHTML=t._svg||D.svg[t.svg]; el.className='svg'; }
   else {
     if(t.f){ const b=bgOf(t.f,t.w,t.h); if(b.color) s.backgroundColor=b.color; else s.background=b.img; }
     if(t.el) s.borderRadius='50%'; else if(t.r!=null) s.borderRadius=Array.isArray(t.r)?t.r.map(x=>x+'px').join(' '):t.r+'px';
@@ -201,6 +207,13 @@ function setupInputs(lay){ lay.inputs=[]; lay.hide=[]; const code=lay.f.n.split(
   if(code==='06'){ const lbl=[...fe.querySelectorAll('*')].find(e=>e._inn&&e._inn.textContent==='Catatan (opsional)'); const box=lbl&&lbl.parentElement&&[...lbl.parentElement.children].find(c=>c!==lbl);
     if(box){ const tx=textIn(box); tx.style.visibility='hidden'; const host=hostOf(box), i=mkInput('textarea',tx._inn,'mis. '+tx._inn.textContent); i._name='Catatan'; i.style.setProperty('--ph',tx._inn.style.color); i.style.color='inherit'; host.appendChild(i);
       lay.inputs.push({i,pos:()=>place(i,host,box,[11,14,11,14])}); } }
+  /* gabung grup publik: tombol Gabung di semua kartu Cari Grup aktif (di Figma baru kartu pertama yang punya interaksi) */
+  if(code==='02F'){ const cards=['Card_Group_JumatUI','Card_Group_Pemula','Card_Group_Weekend'].map(n=>named(fe,n)[0]).filter(Boolean);
+    const src=cards.map(c=>named(c,'Btn_JoinGroup')[0]).find(b=>b&&b._click);
+    cards.forEach(c=>{ const b=named(c,'Btn_JoinGroup')[0]; if(!b||!src) return; const nm=[...c.querySelectorAll('*')].find(e=>e._inn&&e._inn.textContent.trim().length>3); const gname=nm?nm._inn.textContent.trim():'';
+      if(b!==src){ b._click=src._click; b.classList.add('rx'); b._t=Object.assign({},b._t,{n:'Btn_JoinGroup_'+c._t.n.replace('Card_Group_','')}); }
+      b.addEventListener('click',()=>{ P.joinName=gname; },true); }); }
+  if(code==='10C'&&P.joinName){ for(const e of fe.querySelectorAll('*')) if(e._inn&&/Bouldering Jumat UI/.test(e._inn.textContent)) e._inn.textContent=e._inn.textContent.replace('Bouldering Jumat UI',P.joinName); }
   /* chip filter: ukuran tetap saat dipilih (tanda centang tidak menggeser chip lain) */
   for(const w of lay.alts){ if(!/^Chip_/.test(w._alt.n||'')) continue; const os=Object.values(w._opts); const mw=Math.max(...os.map(o=>o._t.w||0)), mh=Math.max(...os.map(o=>o._t.h||0));
     if(os.some(o=>o._t.w!==mw||o._t.h!==mh)) os.forEach(o=>{ o.style.width=mw+'px'; o.style.height=mh+'px'; o.style.justifyContent='center'; o.style.alignItems='center'; }); }
@@ -242,7 +255,7 @@ P.init=function(root){ P.root=root; root.addEventListener('click',e=>{ let n=e.t
     const lay=hit?[P.base].concat(P.ovs).find(l=>l&&l.el.contains(hit)):null;
     P.on('tap',{hit:!!hit,name:hit?hit._t.n:null,x:e.offsetX,y:e.offsetY,screen:P.cur()});
     if(hit){ for(const r of hit._click) run(r.ac,hit,lay); } }); };
-P.reset=function(startCode,preset){ P.rt={}; P.typed={}; if(document.activeElement&&document.activeElement.classList.contains('ty')) document.activeElement.blur(); P.mode={}; P.alt={}; P.hist=[]; while(P.ovs.length) unmount(P.ovs.pop()); if(P.base){ unmount(P.base); P.base=null; }
+P.reset=function(startCode,preset){ P.rt={}; P.typed={}; P.joinName=null; if(document.activeElement&&document.activeElement.classList.contains('ty')) document.activeElement.blur(); P.mode={}; P.alt={}; P.hist=[]; while(P.ovs.length) unmount(P.ovs.pop()); if(P.base){ unmount(P.base); P.base=null; }
   if(preset) for(const k in preset) P.setByName(k,preset[k]);
   applyColors(); showBase(BYCODE[startCode],false,null); };
 P.go=function(c){ const f=BYCODE[c]; if(!f) return; if(f.sec===5&&P.base) openOv(f); else showBase(f,true); refreshAll(); };
