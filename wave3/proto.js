@@ -211,7 +211,7 @@ function setupInputs(lay){ lay.inputs=[]; lay.hide=[]; const code=lay.f.n.split(
   if(code==='02F'){ const cards=['Card_Group_JumatUI','Card_Group_Pemula','Card_Group_Weekend'].map(n=>named(fe,n)[0]).filter(Boolean);
     const src=cards.map(c=>named(c,'Btn_JoinGroup')[0]).find(b=>b&&b._click);
     cards.forEach(c=>{ const b=named(c,'Btn_JoinGroup')[0]; if(!b||!src) return; const nm=[...c.querySelectorAll('*')].find(e=>e._inn&&e._inn.textContent.trim().length>3); const gname=nm?nm._inn.textContent.trim():'';
-      if(b!==src){ b._click=src._click; b.classList.add('rx'); b._t=Object.assign({},b._t,{n:'Btn_JoinGroup_'+c._t.n.replace('Card_Group_','')}); }
+      if(!b._click){ b._click=src._click; b.classList.add('rx'); } if(b!==src) b._t=Object.assign({},b._t,{n:'Btn_JoinGroup_'+c._t.n.replace('Card_Group_','')});
       b.addEventListener('click',()=>{ P.joinName=gname; },true); }); }
   if(code==='10C'&&P.joinName){ for(const e of fe.querySelectorAll('*')) if(e._inn&&/Bouldering Jumat UI/.test(e._inn.textContent)) e._inn.textContent=e._inn.textContent.replace('Bouldering Jumat UI',P.joinName); }
   /* chip filter: ukuran tetap saat dipilih (tanda centang tidak menggeser chip lain) */
