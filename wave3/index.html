@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<title>Uji Coba BoulderBuds</title>
+<link rel="icon" href="b27f79a20d.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="proto.css?v=w3a">
+<link rel="stylesheet" href="app.css?v=w3a">
+</head>
+<body>
+
+<!-- 1. Pembuka -->
+<section class="view page" id="vHome">
+  <div class="sheet">
+    <div class="logo"><img src="b27f79a20d.png" alt=""><span>BoulderBuds</span></div>
+    <h1>Bantu kami uji aplikasi ini</h1>
+    <ul class="points">
+      <li><b>±20 menit</b>, 11 tugas singkat + beberapa pertanyaan</li>
+      <li>Yang diuji aplikasinya, <b>bukan kamu</b>. Tidak ada jawaban salah.</li>
+      <li>Waktu dihitung per tugas, mulai saat kamu tekan <b>Mulai</b>.</li>
+    </ul>
+    <label class="lbl" for="fNama">Nama / inisial</label>
+    <input id="fNama" autocomplete="off" placeholder="mis. Raka">
+    <label class="lbl" for="fUmur">Umur</label>
+    <input id="fUmur" inputmode="numeric" maxlength="2" placeholder="mis. 21">
+    <span class="lbl">Seberapa sering kamu manjat?</span>
+    <div class="chips" id="fFrek"><button>Baru coba</button><button>1–2x/bulan</button><button>3–4x/bulan</button><button>&gt;4x/bulan</button></div>
+    <button class="btn big" id="fGo">Lanjut</button>
+    <p class="note">Jawabanmu otomatis terkirim ke tim B14 untuk riset ini.</p>
+  </div>
+  <button class="team" data-res>Untuk tim peneliti</button>
+</section>
+
+<!-- 2. Daftar tugas -->
+<section class="view page" id="vList">
+  <div class="sheet wide">
+    <div class="listhead"><div><p class="eyebrow">Hai, <span id="lNama"></span></p><h1>Pilih tugas</h1></div><div class="prog"><b id="lCount">0/16</b><span>selesai</span></div></div>
+    <div class="bar"><i id="lBar"></i></div>
+    <ol class="tasks" id="taskList"></ol>
+    <button class="btn big" id="lFinish">Selesai, isi penilaian akhir</button>
+  </div>
+  <button class="team" data-res>Untuk tim peneliti</button>
+</section>
+
+<!-- 3. Mengerjakan tugas -->
+<section class="view" id="vTask">
+  <aside class="brief" id="brief">
+    <p class="eyebrow" id="bNum"></p>
+    <h2 id="bTitle"></h2>
+    <p class="scn" id="bScn"></p>
+    <div class="timer" id="bTime">00:00</div>
+    <div class="bact" id="bAct">
+      <button class="btn ghost" id="bRestart">Ulangi dari awal</button>
+      <button class="btn ghost" id="bDone">Sudah selesai</button>
+      <button class="btn danger" id="bGive">Menyerah</button>
+    </div>
+  </aside>
+  <div class="topbar" id="topbar">
+    <button class="tb-info" id="tInfo" aria-label="Lihat tugas"><span id="tNum"></span><b id="tTitle"></b><small>lihat tugas ▾</small></button>
+    <span class="tb-time" id="tTime">00:00</span>
+    <button class="btn danger sm" id="tGive">Menyerah</button>
+  </div>
+  <div class="tdrop" id="tDrop"><p id="tScn"></p><div class="row"><button class="btn ghost sm" id="tRestart">Ulangi</button><button class="btn ghost sm" id="tDone">Sudah selesai</button><button class="btn sm" id="tClose">Tutup</button></div></div>
+  <main class="stage" id="stage">
+    <div class="devwrap" id="devwrap"><div class="device"><div class="phone" id="phone"></div></div></div>
+  </main>
+</section>
+
+<!-- 4. Penilaian akhir -->
+<section class="view page" id="vFinal">
+  <div class="sheet wide">
+    <p class="eyebrow">Terakhir</p><h1>Penilaianmu</h1>
+    <div id="finalQ"></div>
+    <button class="btn big" id="fSave">Kirim penilaian</button>
+  </div>
+</section>
+
+<!-- 5. Terima kasih -->
+<section class="view page" id="vThanks">
+  <div class="sheet">
+    <div class="done-ico">✓</div>
+    <h1>Terima kasih!</h1>
+    <p class="sub" id="thxSum"></p>
+    <p class="sync" id="syncMsg"></p>
+    <button class="btn big" id="sShare" style="display:none">Kirim ulang</button>
+    <div class="row center" id="sBackup" style="display:none"><button class="btn ghost sm" id="sCopy">Salin hasil</button><button class="btn ghost sm" id="sFile">Unduh file</button></div>
+    <button class="linkbtn" id="sNew">Mulai lagi untuk responden lain</button>
+  </div>
+  <button class="team" data-res>Untuk tim peneliti</button>
+</section>
+
+<!-- Pertanyaan setelah tugas -->
+<div class="modal" id="mPost"><div class="msheet">
+  <button class="ptog" id="pTog" type="button"><span class="t1">👀 Lihat layar lagi</span><span class="t2">✍️ Lanjut menjawab</span></button>
+  <div class="mhead" id="pHead"></div>
+  <p class="pnote">Layar aplikasi tetap bisa kamu lihat di sebelah, kalau lupa tadi seperti apa.</p>
+  <div id="pBody"></div>
+  <button class="btn big" id="pSave">Lanjut</button>
+</div></div>
+
+<!-- Panel tim peneliti -->
+<div class="modal" id="mRes"><div class="msheet xwide">
+  <div class="row between"><h2>Hasil uji (tim peneliti)</h2><button class="btn ghost sm" id="resClose">Tutup</button></div>
+  <div class="row wrap">
+    <button class="btn sm" id="dlTasks">Unduh CSV tugas</button><button class="btn sm" id="dlSess">Unduh CSV responden</button>
+    <button class="btn ghost sm" id="cpTsv">Salin ke Google Sheets</button><button class="btn ghost sm" id="dlJson">Unduh cadangan</button>
+    <button class="btn danger sm" id="clrAll">Hapus semua</button>
+  </div>
+  <details class="imp"><summary>Impor hasil dari responden</summary>
+    <p class="sub">Tempel teks hasil yang dikirim responden (boleh banyak sekaligus), atau pilih file hasil.</p>
+    <textarea id="impTxt" rows="3" placeholder="BB2.…"></textarea>
+    <div class="row"><button class="btn sm" id="impGo">Impor</button><label class="btn ghost sm file">Pilih file<input type="file" id="impFile" accept=".json,.txt" multiple></label></div>
+  </details>
+  <div id="resBody"></div>
+</div></div>
+
+<div class="toast" id="toast"></div>
+
+<script src="data.js?v=w3a"></script>
+<script src="proto.js?v=w3a"></script>
+<script src="tasks.js?v=w3a"></script>
+<script src="app.js?v=w3a"></script>
+</body>
+</html>
