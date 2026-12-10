@@ -110,3 +110,7 @@ table.res th{background:var(--bg);position:sticky;top:0;font-size:11px;text-tran
 .sync.ok{background:var(--greenS);color:var(--green)}.sync.no{background:var(--amberS);color:var(--amber)}
 .scale.s7{grid-template-columns:repeat(7,1fr)}
 #pHb button{padding:7px 12px;font-size:13.5px}
+.scale.s5{grid-template-columns:repeat(5,1fr)}
+.fsec{margin:26px 0 -4px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--or)}
+.fsec:first-child{margin-top:4px}
+.fnote{background:#FFF4EC;border-radius:12px;padding:10px 12px;font-size:13.5px;line-height:1.45;margin-bottom:8px;color:var(--ink2,#444)}

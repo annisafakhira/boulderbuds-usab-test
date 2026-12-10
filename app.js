@@ -83,7 +83,7 @@ function openPost(){ const t=S.task, r=S.last; Object.assign(A,{seq:0,mc:null,hb
   h+=`<div class="q"><p>Seberapa mudah tugas tadi?</p><div class="seq" id="pSeq">${[1,2,3,4,5,6,7].map(n=>`<button data-n="${n}">${n}</button>`).join('')}</div><div class="ends"><span>Sangat sulit</span><span>Sangat mudah</span></div></div>`;
   h+=`<div class="q"><p>Ada yang menghambat? <small>(boleh lebih dari satu)</small></p><div class="chips" id="pHb">${HAMBATAN.map((o,i)=>`<button data-i="${i}">${esc(o)}</button>`).join('')}</div></div>`;
   if(t.mc) h+=`<div class="q"><p>${esc(t.mc.q)}</p><div class="opts" id="pMc">${t.mc.o.map((o,i)=>`<button data-i="${i}">${esc(o)}</button>`).join('')}</div></div>`;
-  h+=`<div class="q" id="pComW"><p>Ceritakan singkat <small>(opsional)</small></p><textarea id="pCom" rows="2" placeholder="mis. aku kira tombolnya ada di…"></textarea></div>`;
+  (t.open||[]).forEach((o,i)=>{ h+=`<div class="q"><p>${esc(o.q)}${o.opt?' <small>(opsional)</small>':''}</p><textarea class="pOpen" data-i="${i}" rows="2" placeholder="${esc(o.ph||'Tulis singkat')}"></textarea></div>`; });
   $('pBody').innerHTML=h;
   if($('pSeq')) $('pSeq').querySelectorAll('button').forEach(b=>b.onclick=()=>{ A.seq=+b.dataset.n; $('pSeq').querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); });
   $('pHb').querySelectorAll('button').forEach(b=>b.onclick=()=>{ const i=+b.dataset.i; if(A.hb.has(i)) A.hb.delete(i); else { A.hb.add(i); if(i===0) A.hb=new Set([0]); else A.hb.delete(0); }
@@ -94,10 +94,13 @@ $('pSave').onclick=()=>{ const t=S.task, r=S.last;
   if(!A.seq){ toast('Pilih angka 1–7 dulu ya'); return; }
   if(!A.hb.size){ toast('Pilih hambatannya, atau "Lancar" kalau tidak ada'); return; }
   if(t.mc&&A.mc==null){ toast('Pilih salah satu jawaban dulu ya'); return; }
+  const op=[...$('pBody').querySelectorAll('.pOpen')]; const kosong=op.find(a=>!(t.open[+a.dataset.i].opt)&&a.value.trim().length<2);
+  if(kosong){ toast('Isi jawaban singkatnya dulu ya (boleh "tidak ada")'); kosong.focus(); return; }
+  const openTxt=op.map(a=>[t.open[+a.dataset.i].q,a.value.trim()]).filter(x=>x[1]).map(x=>op.length>1?'['+x[0]+'] '+x[1]:x[1]).join(' | ');
   const s=sess();
   DB.results=DB.results.filter(x=>!(x.sesi===s.id&&x.task===t.id));
   DB.results.push({id:'X'+Date.now().toString(36),sesi:s.id,nama:s.nama,tanggal:tgl(S.wall0),task:t.id,kode:t.kode,judul:t.title,success:r.success,status:r.status,ms:Math.round(r.ms),target_s:t.sec||'',clicks:S.clicks,target_klik:t.min||'',miss:S.miss,restarts:S.restarts,
-    seq:A.seq||'',mc:t.mc&&A.mc!=null?t.mc.o[A.mc]:'',mcOk:t.mc&&t.mc.a>=0&&A.mc!=null?A.mc===t.mc.a:null,hambatan:[...A.hb].sort().map(i=>HAMBATAN[i]).join('; '),open:$('pOpen')?$('pOpen').value.trim():'',com:$('pCom')?$('pCom').value.trim():'',cek:r.cek,
+    seq:A.seq||'',mc:t.mc&&A.mc!=null?t.mc.o[A.mc]:'',mcOk:t.mc&&t.mc.a>=0&&A.mc!=null?A.mc===t.mc.a:null,hambatan:[...A.hb].sort().map(i=>HAMBATAN[i]).join('; '),open:openTxt,cek:r.cek,
     jalur:S.path.join(' > '),tap:S.tapLog.join(' | '),mulai:S.wall0,selesai:r.selesai});
   save(); sync(s.id); $('mPost').classList.remove('show'); S.task=null; P.reset('01'); renderList(); view('vList'); };
 window.addEventListener('beforeunload',e=>{ if(S.task&&!S.done){ e.preventDefault(); e.returnValue=''; } });
@@ -105,17 +108,18 @@ window.addEventListener('beforeunload',e=>{ if(S.task&&!S.done){ e.preventDefaul
 /* ---------- 4. penilaian akhir ---------- */
 const F={};
 function renderFinal(){ const s=sess(); Object.assign(F,(s&&s.final)||{});
-  $('finalQ').innerHTML=FINAL.map(q=>q.type==='chips'
+  $('finalQ').innerHTML=FINAL.map(q=>q.type==='sec'?`<h3 class="fsec">${esc(q.q)}</h3>`:q.type==='chips'
     ?`<div class="q"><p>${esc(q.q)}${q.multi?' <small>(boleh lebih dari satu)</small>':''}</p><div class="chips fc" data-q="${q.id}" data-m="${q.multi?1:''}">${q.o.map(o=>`<button class="${[].concat(F[q.id]||[]).includes(o)?'on':''}">${esc(o)}</button>`).join('')}</div></div>`
     :q.type==='scale'
-    ?`<div class="q"><p>${esc(q.q)}</p><div class="scale ${q.max-q.min===10?'s11':q.max-q.min===6?'s7':''}" data-q="${q.id}">${Array.from({length:q.max-q.min+1},(_,i)=>i+q.min).map(n=>`<button data-n="${n}" class="${F[q.id]===n?'on':''}">${n}</button>`).join('')}</div><div class="ends"><span>${esc(q.lo)}</span><span>${esc(q.hi)}</span></div></div>`
-    :`<div class="q"><p>${esc(q.q)} <small>(opsional)</small></p><textarea data-q="${q.id}" rows="2" placeholder="Tulis singkat">${esc(F[q.id]||'')}</textarea></div>`).join('');
+    ?`<div class="q"><p>${esc(q.q)}</p><div class="scale ${q.max-q.min===10?'s11':q.max-q.min===6?'s7':q.max-q.min===4?'s5':''}" data-q="${q.id}">${Array.from({length:q.max-q.min+1},(_,i)=>i+q.min).map(n=>`<button data-n="${n}" class="${F[q.id]===n?'on':''}">${n}</button>`).join('')}</div><div class="ends"><span>${esc(q.lo)}</span><span>${esc(q.hi)}</span></div></div>`
+    :`<div class="q">${q.note?`<div class="fnote">${esc(q.note)}</div>`:''}<p>${esc(q.q)}${q.opt?' <small>(opsional)</small>':''}</p><textarea data-q="${q.id}" rows="2" placeholder="${q.opt?'Tulis singkat':'Boleh singkat, boleh juga &quot;tidak ada&quot;'}">${esc(F[q.id]||'')}</textarea></div>`).join('');
   $('finalQ').querySelectorAll('.fc').forEach(c=>c.querySelectorAll('button').forEach(b=>b.onclick=()=>{ const id=c.dataset.q, v=b.textContent;
     if(c.dataset.m){ const a=[].concat(F[id]||[]); F[id]=a.includes(v)?a.filter(x=>x!==v):a.concat(v); } else F[id]=v;
     c.querySelectorAll('button').forEach(x=>x.classList.toggle('on',[].concat(F[id]||[]).includes(x.textContent))); }));
   $('finalQ').querySelectorAll('.scale').forEach(sc=>sc.querySelectorAll('button').forEach(b=>b.onclick=()=>{ F[sc.dataset.q]=+b.dataset.n; sc.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b)); })); }
-$('fSave').onclick=()=>{ const miss=FINAL.filter(q=>q.type!=='text'&&(F[q.id]==null||(Array.isArray(F[q.id])&&!F[q.id].length))); if(miss.length){ toast('Masih ada '+miss.length+' pertanyaan yang belum dijawab'); return; }
-  $('finalQ').querySelectorAll('textarea').forEach(a=>F[a.dataset.q]=a.value.trim());
+$('fSave').onclick=()=>{ $('finalQ').querySelectorAll('textarea').forEach(a=>F[a.dataset.q]=a.value.trim());
+  const miss=FINAL.filter(q=>q.id&&!q.opt&&(q.type==='text'?String(F[q.id]||'').length<2:(F[q.id]==null||(Array.isArray(F[q.id])&&!F[q.id].length))));
+  if(miss.length){ toast('Masih ada '+miss.length+' pertanyaan yang belum dijawab'); const el=$('finalQ').querySelector(`[data-q="${miss[0].id}"]`); if(el){ el.scrollIntoView({block:'center',behavior:'smooth'}); if(el.tagName==='TEXTAREA') el.focus({preventScroll:true}); } return; }
   const s=sess(); s.final=Object.assign({},F); s.end=Date.now(); s.durasi_detik=Math.round((s.end-s.start)/1000); save(); view('vThanks'); renderThanks(); };
 
 /* ---------- 5. terima kasih & kirim ---------- */
@@ -144,13 +148,13 @@ $('sNew').onclick=()=>{ DB.cur=null; save(); $('fNama').value=''; $('fUmur').val
 
 /* ---------- panel tim peneliti ---------- */
 const yn=b=>b===true?'Ya':b===false?'Tidak':'';
-const TCOLS=[['tanggal','Tanggal'],['nama','Responden'],['kode','Kode'],['judul','Tugas'],['status','Status'],['berhasil','Berhasil'],['detik','Waktu (dtk)'],['target_s','Target (dtk)'],['clicks','Klik'],['target_klik','Target klik'],['miss','Klik meleset'],['restarts','Ulang'],['seq','SEQ (1-7)'],['mc','Jawaban pilihan'],['mcBenar','Jawaban benar'],['hambatan','Hambatan'],['com','Komentar'],['cek','Cek otomatis'],['jam_mulai','Jam mulai'],['jam_selesai','Jam selesai'],['jalur','Jalur layar'],['tap','Urutan tap'],['sesi','ID responden']];
-const SCOLS=[['id','ID responden'],['tanggal','Tanggal'],['nama','Responden'],['umur','Umur'],['frek','Frekuensi manjat'],['layar','Layar'],['jam_mulai','Jam mulai'],['jam_selesai','Jam selesai'],['durasi','Durasi sesi'],['n','Tugas dikerjakan'],['ok','Berhasil'],['pct','% berhasil'],['seqAvg','SEQ rata-rata'],['totTask','Total waktu tugas'],['umux1','Memenuhi kebutuhan (1-7)'],['umux2','Mudah dipakai (1-7)'],['umux','UMUX-Lite (0-100)'],['nps','Rekomendasi (0-10)'],['alatTxt','Alat janjian sekarang'],['banding','Dibanding cara sekarang'],['fitur','Fitur paling berguna'],['ubah','Bingung / ingin diubah']].concat(CHECKLIST.map((c,i)=>[c.id,'K'+(i+1)+' '+c.t]));
+const TCOLS=[['tanggal','Tanggal'],['nama','Responden'],['kode','Kode'],['judul','Tugas'],['status','Status'],['berhasil','Berhasil'],['detik','Waktu (dtk)'],['target_s','Target (dtk)'],['clicks','Klik'],['target_klik','Target klik'],['miss','Klik meleset'],['restarts','Ulang'],['seq','SEQ (1-7)'],['mc','Jawaban pilihan'],['mcBenar','Jawaban benar'],['hambatan','Hambatan'],['open','Jawaban terbuka'],['cek','Cek otomatis'],['jam_mulai','Jam mulai'],['jam_selesai','Jam selesai'],['jalur','Jalur layar'],['tap','Urutan tap'],['sesi','ID responden']];
+const SCOLS=[['id','ID responden'],['tanggal','Tanggal'],['nama','Responden'],['umur','Umur'],['frek','Frekuensi manjat'],['layar','Layar'],['jam_mulai','Jam mulai'],['jam_selesai','Jam selesai'],['durasi','Durasi sesi'],['n','Tugas dikerjakan'],['ok','Berhasil'],['pct','% berhasil'],['seqAvg','SEQ rata-rata'],['totTask','Total waktu tugas'],['mingguan','Mau isi tiap minggu (1-5)'],['mingguanWhy','Alasan (isi tiap minggu)'],['cepat','Lebih cepat'],['jelas','Lebih jelas siapa ikut'],['pakai','Akan dipakai bareng teman'],['syaratTeman','Syarat teman mau pakai'],['temanMalas','Jika teman malas isi'],['bayar','Fitur layak bayar'],['suka','Paling disukai'],['bingung','Paling bikin bingung/kesal'],['ubah','Satu hal diubah'],['kurang','Diharapkan tapi tidak ada'],['kalimat','Satu kalimat ke teman'],['value','Berharga (1-10)'],['ease','Mudah (1-10)'],['nps','Rekomendasi (0-10)'],['npsWhy','Alasan rekomendasi']].concat(CHECKLIST.map((c,i)=>[c.id,'K'+(i+1)+' '+c.t]));
 const tRow=r=>Object.assign({},r,{berhasil:yn(r.success),detik:dtk(r.ms),mcBenar:yn(r.mcOk),jam_mulai:jam(r.mulai),jam_selesai:jam(r.selesai)});
 function sRow(s){ const m=resOf(s.id); const rs=Object.values(m); const seqs=rs.filter(r=>r.seq).map(r=>+r.seq); const ok=rs.filter(r=>r.success).length;
   const ck={}; CHECKLIST.forEach(c=>{ const v=c.f(m); ck[c.id]=v?'Y':(v===false||v===null||v===undefined)&&Object.keys(m).length?'N':''; });
-  const f=s.final||{}; const umux=f.umux1&&f.umux2?Math.round((f.umux1-1+f.umux2-1)/12*100):'';
-  return Object.assign({},s,f,ck,{umux,alatTxt:[].concat(f.alat||[]).join('; '),jam_mulai:jam(s.start),jam_selesai:s.end?jam(s.end):'(belum selesai)',durasi:s.end?mmss(s.end-s.start):'',n:Object.keys(m).length,ok,pct:rs.length?Math.round(ok/rs.length*100)+'%':'',seqAvg:seqs.length?(seqs.reduce((a,b)=>a+b,0)/seqs.length).toFixed(2):'',totTask:mmss(rs.reduce((a,r)=>a+r.ms,0))}); }
+  const f=s.final||{};
+  return Object.assign({},s,f,ck,{jam_mulai:jam(s.start),jam_selesai:s.end?jam(s.end):'(belum selesai)',durasi:s.end?mmss(s.end-s.start):'',n:Object.keys(m).length,ok,pct:rs.length?Math.round(ok/rs.length*100)+'%':'',seqAvg:seqs.length?(seqs.reduce((a,b)=>a+b,0)/seqs.length).toFixed(2):'',totTask:mmss(rs.reduce((a,r)=>a+r.ms,0))}); }
 function csv(rows,cols,sep){ const q=v=>{ v=String(v==null?'':v); return /[";,\n\t]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; }; return [cols.map(c=>q(c[1])).join(sep)].concat(rows.map(r=>cols.map(c=>q(r[c[0]])).join(sep))).join('\n'); }
 function dl(name,text,type){ const b=new Blob([text],{type:type||'text/csv;charset=utf-8'}); const a=document.createElement('a'); a.href=URL.createObjectURL(b); a.download=name; document.body.appendChild(a); a.click(); setTimeout(()=>{ URL.revokeObjectURL(a.href); a.remove(); },500); }
 const stamp=()=>{ const d=new Date(); return tgl(d)+'_'+pad(d.getHours())+pad(d.getMinutes()); };
@@ -172,10 +176,10 @@ function openRes(){
   const per=T.map(t=>{ const rs=DB.sessions.map(s=>resOf(s.id)[t.id]).filter(Boolean); const ok=rs.filter(r=>r.success).length;
     const tm=rs.filter(r=>r.success).map(r=>r.ms).sort((a,b)=>a-b); const med=tm.length?tm[Math.floor((tm.length-1)/2)]:null; const seqs=rs.filter(r=>r.seq).map(r=>+r.seq); const mcs=rs.filter(r=>r.mcOk!=null);
     return `<tr><td>${t.kode}</td><td>${esc(t.title)}</td><td>${rs.length}</td><td>${rs.length?Math.round(ok/rs.length*100)+'%':'–'}</td><td>${med!=null?dtk(med)+' dtk':'–'}${t.sec?` <span style="color:var(--ink3)">/ ${t.sec}</span>`:''}</td><td>${rs.length?(rs.reduce((a,r)=>a+r.clicks,0)/rs.length).toFixed(1):'–'}${t.min?` <span style="color:var(--ink3)">/ ${t.min}</span>`:''}</td><td>${seqs.length?(seqs.reduce((a,b)=>a+b,0)/seqs.length).toFixed(1):'–'}</td><td>${mcs.length?Math.round(mcs.filter(r=>r.mcOk).length/mcs.length*100)+'%':'–'}</td></tr>`; }).join('');
-  const ses=DB.sessions.slice().reverse().map(sRow).map(s=>`<tr><td>${esc(s.nama)}</td><td>${s.tanggal}</td><td>${s.jam_mulai}–${s.jam_selesai}</td><td>${s.durasi||'–'}</td><td>${s.n}/${T.length}</td><td>${s.pct||'–'}</td><td>${s.seqAvg||'–'}</td><td>${s.umux===''?'–':s.umux} / ${s.nps??'–'}</td><td>${esc(s.ubah||'')}</td></tr>`).join('');
-  const all=DB.results.slice().reverse().map(tRow).map(r=>`<tr><td>${esc(r.nama)}</td><td>${r.kode}</td><td><span class="pill ${r.success?'ok':r.success===false?'no':''}">${esc(r.status)}</span></td><td>${r.detik}</td><td>${r.clicks}</td><td>${r.miss}</td><td>${r.seq||'–'}</td><td>${esc(r.mc)}${r.mcOk===false?' <span class="pill no">salah</span>':''}</td><td>${esc([r.hambatan,r.com].filter(Boolean).join(' · '))}</td><td>${esc(r.cek)}</td><td>${r.jam_mulai}</td></tr>`).join('');
+  const ses=DB.sessions.slice().reverse().map(sRow).map(s=>`<tr><td>${esc(s.nama)}</td><td>${s.tanggal}</td><td>${s.jam_mulai}–${s.jam_selesai}</td><td>${s.durasi||'–'}</td><td>${s.n}/${T.length}</td><td>${s.pct||'–'}</td><td>${s.seqAvg||'–'}</td><td>${s.value??'–'} / ${s.ease??'–'} / ${s.nps??'–'}</td><td>${esc(s.ubah||'')}</td></tr>`).join('');
+  const all=DB.results.slice().reverse().map(tRow).map(r=>`<tr><td>${esc(r.nama)}</td><td>${r.kode}</td><td><span class="pill ${r.success?'ok':r.success===false?'no':''}">${esc(r.status)}</span></td><td>${r.detik}</td><td>${r.clicks}</td><td>${r.miss}</td><td>${r.seq||'–'}</td><td>${esc(r.mc)}${r.mcOk===false?' <span class="pill no">salah</span>':''}</td><td>${esc([r.hambatan,r.open].filter(Boolean).join(' · '))}</td><td>${esc(r.cek)}</td><td>${r.jam_mulai}</td></tr>`).join('');
   $('resBody').innerHTML=`<h3>Rekap per tugas</h3><div class="tblwrap"><table class="res"><thead><tr><th>Kode</th><th>Tugas</th><th>n</th><th>Berhasil</th><th>Median waktu / target</th><th>Rata klik / target</th><th>SEQ</th><th>Jawaban benar</th></tr></thead><tbody>${per}</tbody></table></div>
-   <h3>Responden (${DB.sessions.length})</h3><div class="tblwrap"><table class="res"><thead><tr><th>Nama</th><th>Tanggal</th><th>Jam</th><th>Durasi</th><th>Tugas</th><th>Berhasil</th><th>SEQ</th><th>UMUX / Rek.</th><th>Bingung / ubah</th></tr></thead><tbody>${ses||'<tr><td colspan="9">Belum ada data.</td></tr>'}</tbody></table></div>
+   <h3>Responden (${DB.sessions.length})</h3><div class="tblwrap"><table class="res"><thead><tr><th>Nama</th><th>Tanggal</th><th>Jam</th><th>Durasi</th><th>Tugas</th><th>Berhasil</th><th>SEQ</th><th>Berharga / Mudah / Rek.</th><th>Bingung / ubah</th></tr></thead><tbody>${ses||'<tr><td colspan="9">Belum ada data.</td></tr>'}</tbody></table></div>
    <h3>Semua hasil tugas (${DB.results.length})</h3><div class="tblwrap"><table class="res"><thead><tr><th>Nama</th><th>Kode</th><th>Status</th><th>Dtk</th><th>Klik</th><th>Meleset</th><th>SEQ</th><th>Pilihan</th><th>Hambatan / komentar</th><th>Cek</th><th>Mulai</th></tr></thead><tbody>${all||'<tr><td colspan="11">Belum ada data.</td></tr>'}</tbody></table></div>`;
   $('mRes').classList.add('show'); }
 
