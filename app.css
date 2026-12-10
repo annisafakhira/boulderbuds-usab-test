@@ -108,3 +108,5 @@ table.res th{background:var(--bg);position:sticky;top:0;font-size:11px;text-tran
 .note{font-size:12px;color:var(--ink3);text-align:center;margin:10px 0 0}
 .sync{font-weight:600;font-size:14.5px;margin:14px 0 0;padding:10px 12px;border-radius:12px;background:var(--bg);color:var(--ink2)}
 .sync.ok{background:var(--greenS);color:var(--green)}.sync.no{background:var(--amberS);color:var(--amber)}
+.scale.s7{grid-template-columns:repeat(7,1fr)}
+#pHb button{padding:7px 12px;font-size:13.5px}

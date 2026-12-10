@@ -9,6 +9,7 @@ window.TASKS=[
   goal:s=>s.visited.has('01B')&&['02A','02B'].includes(s.base)},
  {id:'t2',kode:'C1.2',title:'Buat grup & undang teman',start:'02B',min:4,sec:60,
   scn:'Buat grup bernama "Bouldering Jumat UI", lalu undang temanmu lewat WhatsApp.',
+  mc:{q:'Biasanya kamu mengajak teman ke grup lewat…',o:['Link di WhatsApp','Kode undangan','Cari dari daftar teman','Lainnya'],a:-1},
   goal:s=>s.visited.has('02C')&&/^03/.test(s.base),
   check:s=>'Bagikan ke WhatsApp: '+(s.taps.includes('Btn_Share_WA')?'Ya':'Tidak')},
  {id:'t3',kode:'C1.3A',title:'Gabung pakai kode',start:'02A',min:5,sec:45,
@@ -17,10 +18,12 @@ window.TASKS=[
  {id:'t6',kode:'C2.1',title:'Isi waktu luang',start:'03A',min:7,sec:60,
   scn:'Minggu ini kamu luang Selasa sore, Kamis malam, dan Sabtu pagi–siang. Isi lalu simpan.',
   goal:s=>s.stack.includes('10B'),
+  mc:{q:'Mengisi per blok (pagi/siang/sore/malam) menurutmu…',o:['Pas','Kurang detail, mau jam pasti','Ribet'],a:-1},
   check:s=>{ const W='04 Waktu Luang/'; const ok=['Sel Sore','Kam Malam','Sab Pagi','Sab Siang'].every(k=>s.v(W+k)!=='Kosong')&&+s.v(W+'jumlah dipilih')===4; return 'Blok tepat: '+(ok?'Ya':'Tidak')+' ('+s.v(W+'jumlah dipilih')+' blok)'; }},
  {id:'t7',kode:'C2.2',title:'Isi jadwal secepatnya',start:'04',min:2,sec:20,
   scn:'Jadwalmu minggu ini sama dengan minggu lalu. Isi dengan cara paling cepat.',
-  goal:s=>s.taps.includes('Btn_4_CopyLastWeek')},
+  goal:s=>s.taps.includes('Btn_4_CopyLastWeek'),
+  mc:{q:'Seberapa sering jadwal mingguanmu sama dengan minggu lalu?',o:['Hampir selalu','Kadang-kadang','Jarang'],a:-1}},
  {id:'t8',kode:'C2.3',title:'Cek privasi',start:'02A',min:3,sec:30,
   scn:'Cari tahu apa saja yang bisa dilihat temanmu tentang jadwalmu.',
   goal:s=>s.base==='09C',
@@ -33,25 +36,34 @@ window.TASKS=[
  {id:'t10',kode:'C2.4b',title:'Grup tanpa waktu cocok',start:'02A',min:4,sec:45,
   scn:'Sekarang coba untuk grup Depok Weekend Boulder. Kalau belum ada waktu yang cocok, pilih langkah yang menurutmu paling masuk akal.',
   goal:s=>s.taps.some(t=>/^Sug_/.test(t)),
-  check:s=>'Pilihan: '+({Sug_Ingatkan:'Ingatkan yang belum isi',Sug_NextWeek:'Minggu depan',Sug_Nearest:'Irisan terdekat'}[s.taps.filter(t=>/^Sug_/.test(t)).pop()]||'-')},
+  check:s=>'Pilihan: '+({Sug_Ingatkan:'Ingatkan yang belum isi',Sug_NextWeek:'Minggu depan',Sug_Nearest:'Irisan terdekat'}[s.taps.filter(t=>/^Sug_/.test(t)).pop()]||'-'),
+  mc:{q:'Saat muncul "belum ada waktu yang cocok", kamu tahu harus apa?',o:['Ya, jelas','Agak bingung','Tidak tahu'],a:-1}},
  {id:'t11',kode:'C3.1',title:'Kirim ajakan manjat',start:'05',min:6,sec:60,
   scn:'Ajak grupmu manjat Jumat sore di Bremgra Indoor Climbing, level Beginner, lalu kirim ajakannya.',
   goal:s=>s.stack.includes('10A'),
-  check:s=>'Gym Bremgra: '+(s.v('06 Ajakan/gym Bremgra Indoor Climbing')==='On'?'Ya':'Tidak')},
+  check:s=>'Gym Bremgra: '+(s.v('06 Ajakan/gym Bremgra Indoor Climbing')==='On'?'Ya':'Tidak'),
+  mc:{q:'Info apa yang paling penting buatmu di sebuah ajakan manjat?',o:['Tanggal & jam','Lokasi gym','Siapa saja yang ikut','Level'],a:-1}},
  {id:'t12',kode:'C3.2',title:'Jawab ajakan',start:'02A',min:2,sec:20,
   scn:'Ada ajakan manjat Minggu 14 Des. Kamu belum yakin bisa datang. Jawab ajakannya.',
   goal:s=>s.v('07B RSVP/jawaban')==='Mungkin',
-  check:s=>'Jawaban: '+s.v('07B RSVP/jawaban')},
+  check:s=>'Jawaban: '+s.v('07B RSVP/jawaban'),
+  mc:{q:'Pilihan "Mungkin" berguna buatmu?',o:['Ya, aku sering belum pasti','Biasa saja','Tidak perlu'],a:-1}},
  {id:'t13',kode:'C3.3',title:'Cek status sesi',start:'02A',min:2,sec:20,
   scn:'Cari tahu apakah sesi manjat Jumat 12 Des sudah pasti jalan.',
   goal:s=>s.base==='07A',
   mc:{q:'Sesi Jumat 12 Des itu…',o:['Masih menunggu peserta','Sudah pasti jalan','Dibatalkan','Tidak tahu'],a:1}}
 ];
 /* Pertanyaan akhir (singkat) */
+/* Hambatan setelah tiap tugas (boleh pilih lebih dari satu) */
+window.HAMBATAN=['Lancar, tidak ada','Bingung mulai dari mana','Tombol/menu sulit ditemukan','Teks/istilah membingungkan','Langkahnya kebanyakan','Tampilan kurang jelas'];
 window.FINAL=[
- {id:'ease',type:'scale',min:1,max:10,q:'Seberapa mudah BoulderBuds dipakai?',lo:'Sulit',hi:'Mudah'},
- {id:'nps',type:'scale',min:0,max:10,q:'Mau rekomendasikan ke teman manjatmu?',lo:'Tidak',hi:'Pasti'},
- {id:'ubah',type:'text',q:'Apa yang paling bikin bingung / ingin diubah?'}
+ {id:'umux1',type:'scale',min:1,max:7,q:'BoulderBuds memenuhi kebutuhanku untuk janjian manjat.',lo:'Sangat tidak setuju',hi:'Sangat setuju'},
+ {id:'umux2',type:'scale',min:1,max:7,q:'BoulderBuds mudah dipakai.',lo:'Sangat tidak setuju',hi:'Sangat setuju'},
+ {id:'nps',type:'scale',min:0,max:10,q:'Seberapa mungkin kamu merekomendasikan BoulderBuds ke teman manjatmu?',lo:'Tidak mungkin',hi:'Pasti'},
+ {id:'alat',type:'chips',multi:true,q:'Sekarang kamu janjian manjat lewat apa?',o:['Grup WhatsApp','Chat pribadi','Instagram / Line','Catatan / spreadsheet','Lainnya']},
+ {id:'banding',type:'chips',q:'Dibanding cara kamu sekarang, BoulderBuds…',o:['Lebih cepat','Sama saja','Lebih lambat']},
+ {id:'fitur',type:'chips',q:'Fitur mana yang paling berguna buatmu?',o:['Isi waktu luang','Cari waktu bareng (x/5)','Ajakan & jawab hadir','Salin jadwal minggu lalu','Gabung pakai kode','Privasi jadwal']},
+ {id:'ubah',type:'text',q:'Satu hal yang paling ingin kamu ubah atau tambah?'}
 ];
 /* Checklist Y/N skrip — dihitung otomatis untuk tim */
 window.CHECKLIST=[
