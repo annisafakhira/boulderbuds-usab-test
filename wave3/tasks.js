@@ -30,6 +30,7 @@ window.TASKS=[
   scn:'Minggu ini kamu luang Selasa 16.00–18.00, Kamis 19.00–21.00, dan Sabtu 09.00–12.00. Isi jam-jam itu lalu simpan.',
   goal:s=>s.stack.includes('10B'),
   check:s=>{ const W='04B Per Jam/'; const want=['Sel 16','Sel 17','Kam 19','Kam 20','Sab 09','Sab 10','Sab 11']; const ok=want.every(k=>s.v(W+k)==='Luang')&&+s.v(W+'jumlah dipilih')===7; return 'Jam tepat: '+(ok?'Ya':'Tidak')+' ('+s.v(W+'jumlah dipilih')+' jam dipilih)'+(s.taps.includes('Btn_4_CopyLastWeek')?' • sempat pakai Salin minggu lalu':''); },
+  mc:{q:'Waktu luang yang baru kamu isi akan dipakai untuk…',o:['Semua grupku','Grup ini saja','Tidak tahu'],a:0},
   open:[{q:'Dibanding bertanya "kapan kalian bisa?" di grup chat, cara ini lebih enak atau tidak? Kenapa?',ph:'Tulis singkat'}]},
  {id:'t7',kode:'C2.2',title:'Isi jadwal secepatnya',start:'04',min:2,sec:20,
   scn:'Jadwalmu minggu ini sama dengan minggu lalu. Isi dengan cara paling cepat.',
