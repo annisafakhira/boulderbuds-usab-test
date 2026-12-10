@@ -26,10 +26,10 @@ window.TASKS=[
   check:s=>'Filter: '+s.v('Filter/lokasi')+' / '+s.v('Filter/level')+(s.taps.includes('Btn_Filter')?'':' (tanpa buka filter)')+(s.taps.includes('Card_Mini_Join')?' • lewat kartu Gabung di Beranda':''),
   mc:{q:'Filter yang tersedia (Lokasi & Level) sudah cukup untuk mencari grup yang cocok?',o:['Sudah cukup','Kurang'],a:-1},
   open:[{q:'Kalau kurang, filter atau info apa yang kamu butuhkan?',ph:'mis. hari latihan, harga, jarak… (kosongkan kalau sudah cukup)',opt:1},{q:'Di grup publik, orang yang tidak kamu kenal bisa bergabung. Bagaimana perasaanmu membagikan waktu luang ke grup seperti itu?',ph:'Tulis singkat'}]},
- {id:'t6',kode:'C2.1',title:'Isi waktu luang',start:'03A',min:7,sec:60,
-  scn:'Minggu ini kamu luang Selasa sore, Kamis malam, dan Sabtu pagi–siang. Isi lalu simpan.',
+ {id:'t6',kode:'C2.1',title:'Isi waktu luang',start:'03A',min:9,sec:75,
+  scn:'Minggu ini kamu luang Selasa 16.00–18.00, Kamis 19.00–21.00, dan Sabtu 09.00–12.00. Isi jam-jam itu lalu simpan.',
   goal:s=>s.stack.includes('10B'),
-  check:s=>{ const W='04 Waktu Luang/'; const ok=['Sel Sore','Kam Malam','Sab Pagi','Sab Siang'].every(k=>s.v(W+k)!=='Kosong')&&+s.v(W+'jumlah dipilih')===4; return (s.visited.has('04B')?'Pakai mode Per Jam • ':'')+'Blok tepat: '+(ok?'Ya':'Tidak')+' ('+s.v(W+'jumlah dipilih')+' blok)'; },
+  check:s=>{ const W='04B Per Jam/'; const want=['Sel 16','Sel 17','Kam 19','Kam 20','Sab 09','Sab 10','Sab 11']; const ok=want.every(k=>s.v(W+k)==='Luang')&&+s.v(W+'jumlah dipilih')===7; return 'Jam tepat: '+(ok?'Ya':'Tidak')+' ('+s.v(W+'jumlah dipilih')+' jam dipilih)'+(s.taps.includes('Btn_4_CopyLastWeek')?' • sempat pakai Salin minggu lalu':''); },
   open:[{q:'Dibanding bertanya "kapan kalian bisa?" di grup chat, cara ini lebih enak atau tidak? Kenapa?',ph:'Tulis singkat'}]},
  {id:'t7',kode:'C2.2',title:'Isi jadwal secepatnya',start:'04',min:2,sec:20,
   scn:'Jadwalmu minggu ini sama dengan minggu lalu. Isi dengan cara paling cepat.',
@@ -52,9 +52,9 @@ window.TASKS=[
   mc:{q:'Saat muncul "belum ada waktu yang cocok", kamu tahu harus apa?',o:['Ya, jelas','Agak bingung','Tidak tahu'],a:-1},
   open:[{q:'Kenapa kamu memilih langkah itu? Ada pilihan lain yang kamu harapkan?',ph:'Tulis singkat'}]},
  {id:'t11',kode:'C3.1',title:'Kirim ajakan manjat',start:'03A',min:6,sec:75,
-  scn:'Kamu setuju dengan waktu yang direkomendasikan (Jumat sore). Ajak grupmu manjat di Bremgra Indoor Climbing, level Beginner, lalu kirim ajakannya.',
+  scn:'Kamu setuju dengan waktu yang direkomendasikan (Jumat 16:00–19:00). Ajak grupmu manjat di Bremgra Indoor Climbing, level Beginner, lalu kirim ajakannya.',
   goal:s=>s.stack.includes('10A'),
-  check:s=>'Gym Bremgra: '+(s.v('06 Ajakan/gym Bremgra Indoor Climbing')==='On'?'Ya':'Tidak')+' • lewat '+(s.taps.includes('Btn_3A_CreateInvite')?'tombol Buat Ajakan Sesi di kartu rekomendasi':'jalur lain'),
+  check:s=>'Gym Bremgra: '+(s.v('06 Ajakan/gym Bremgra Indoor Climbing')==='On'?'Ya':'Tidak')+' • min peserta: '+s.v('06 Ajakan/min peserta')+' • sekalian booking gym: '+(s.v('06 Ajakan/booking')==='On'?'Ya':'Tidak')+' • lewat '+(s.taps.includes('Btn_3A_CreateInvite')?'tombol Buat Ajakan Sesi di kartu rekomendasi':'jalur lain'),
   mc:{q:'Pilihan Level (Beginner/Intermediate/Advanced) di ajakan menurutmu…',o:['Perlu','Tidak perlu','Tidak tahu fungsinya'],a:-1},
   open:[{q:'Ada informasi yang kamu butuhkan di formulir ajakan ini tapi tidak ada?',ph:'Tulis "tidak ada" kalau memang tidak ada'}]},
  {id:'t12',kode:'C3.2',title:'Jawab ajakan',start:'02A',min:2,sec:20,
@@ -62,7 +62,7 @@ window.TASKS=[
   goal:s=>s.v('07B RSVP/jawaban')==='Mungkin',
   check:s=>'Jawaban: '+s.v('07B RSVP/jawaban'),
   mc:{q:'Apakah jawaban "Mungkin" ikut dihitung supaya sesi jadi Terkonfirmasi?',o:['Ya, ikut dihitung','Tidak, hanya "Ikut" yang dihitung','Tidak tahu'],a:1},
-  open:[{q:'Setelah kamu menjawab, apa yang kamu harapkan terjadi selanjutnya?',ph:'mis. diingatkan lagi, teman diberi tahu…'}]}
+  open:[{q:'Kalau sampai H-1 kamu masih "Mungkin", jawabanmu otomatis jadi "Tidak". Menurutmu aturan ini adil? Kenapa?',ph:'Tulis singkat'}]}
 ];
 /* Pertanyaan akhir (singkat) */
 /* Hambatan setelah tiap tugas (boleh pilih lebih dari satu) */
