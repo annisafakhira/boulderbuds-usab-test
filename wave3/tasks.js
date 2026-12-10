@@ -62,7 +62,13 @@ window.TASKS=[
   goal:s=>s.v('07B RSVP/jawaban')==='Mungkin',
   check:s=>'Jawaban: '+s.v('07B RSVP/jawaban'),
   mc:{q:'Apakah jawaban "Mungkin" ikut dihitung supaya sesi jadi Terkonfirmasi?',o:['Ya, ikut dihitung','Tidak, hanya "Ikut" yang dihitung','Tidak tahu'],a:1},
-  open:[{q:'Kalau sampai H-1 kamu masih "Mungkin", jawabanmu otomatis jadi "Tidak". Menurutmu aturan ini adil? Kenapa?',ph:'Tulis singkat'}]}
+  open:[{q:'Kalau sampai H-1 kamu masih "Mungkin", jawabanmu otomatis jadi "Tidak". Menurutmu aturan ini adil? Kenapa?',ph:'Tulis singkat'}]},
+ {id:'t13',kode:'C3.3',title:'Booking gym tanpa ajakan',start:'02A',min:5,sec:60,
+  scn:'Kamu mau manjat berdua dengan satu teman (jadi 2 orang) di Boulder Gym Kemang, Sabtu 13 Des jam 13:00–16:00. Tidak perlu bikin ajakan ke grup — booking slot gym-nya saja.',
+  goal:s=>s.v('Booking/pribadi ada')===true||s.v('Booking/pribadi ada')==='true',
+  check:s=>{ const B='12A Booking/'; const ok=s.v(B+'gym nama')==='Boulder Gym Kemang'&&s.v(B+'tanggal')==='Sab, 13 Des'&&s.v(B+'jam')==='13:00–16:00'&&s.v(B+'jumlah')==='2 orang'; return 'Isian tepat: '+(ok?'Ya':'Tidak')+' ('+[s.v(B+'gym nama')||'-',s.v(B+'tanggal'),s.v(B+'jam'),s.v(B+'jumlah')].join(' • ')+') • lewat '+(s.taps.includes('Card_Quick_Booking')?'kartu "Booking gym aja" di Beranda':(s.taps.includes('Btn_8_Booking')?'tab Jadwal → + Booking Gym':'jalur lain')); },
+  mc:{q:'Booking gym ini dibayar di mana?',o:['Langsung di aplikasi','Di kasir gym saat datang','Tidak tahu'],a:1},
+  open:[{q:'Kalau manjat bareng grup, kamu lebih suka booking gym sekalian saat buat ajakan, atau nanti setelah jelas siapa yang ikut? Kenapa?',ph:'Tulis singkat'}]}
 ];
 /* Pertanyaan akhir (singkat) */
 /* Hambatan setelah tiap tugas (boleh pilih lebih dari satu) */
@@ -97,5 +103,6 @@ window.CHECKLIST=[
  {id:'k7',t:'Menjawab kehadiran (Mungkin)',f:r=>r.t12&&r.t12.success},
  {id:'k8',t:'Alur inti (isi jadwal → kirim ajakan) ≤ 5 menit',f:r=>{ const a=['t6','t9','t11'].map(k=>r[k]); return a.every(x=>x&&x.success)&&a.reduce((n,x)=>n+x.ms,0)<=300000; }},
  {id:'k9',t:'Paham Salin jadwal menimpa isian minggu ini',f:r=>r.t7&&r.t7.mcOk===true},
- {id:'k10',t:'Paham "Mungkin" belum dihitung untuk Terkonfirmasi',f:r=>r.t12&&r.t12.mcOk===true}
+ {id:'k10',t:'Paham "Mungkin" belum dihitung untuk Terkonfirmasi',f:r=>r.t12&&r.t12.mcOk===true},
+ {id:'k11',t:'Booking gym tanpa ajakan',f:r=>r.t13&&r.t13.success}
 ];
