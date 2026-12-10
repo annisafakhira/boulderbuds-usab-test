@@ -54,7 +54,7 @@ window.TASKS=[
  {id:'t11',kode:'C3.1',title:'Kirim ajakan manjat',start:'03A',min:6,sec:75,
   scn:'Kamu setuju dengan waktu yang direkomendasikan (Jumat 16:00–19:00). Ajak grupmu manjat di Bremgra Indoor Climbing, level Beginner, lalu kirim ajakannya.',
   goal:s=>s.stack.includes('10A'),
-  check:s=>'Gym Bremgra: '+(s.v('06 Ajakan/gym Bremgra Indoor Climbing')==='On'?'Ya':'Tidak')+' • min peserta: '+s.v('06 Ajakan/min peserta')+' • sekalian booking gym: '+(s.v('06 Ajakan/booking')==='On'?'Ya':'Tidak')+' • lewat '+(s.taps.includes('Btn_3A_CreateInvite')?'tombol Buat Ajakan Sesi di kartu rekomendasi':'jalur lain'),
+  check:s=>'Gym Bremgra: '+(s.v('06 Ajakan/gym Bremgra Indoor Climbing')==='On'?'Ya':'Tidak')+' • min peserta: '+s.v('06 Ajakan/min peserta')+' • pengingat booking gym: '+(s.v('06 Ajakan/booking')==='On'?'Ya':'Tidak')+' • lewat '+(s.taps.includes('Btn_3A_CreateInvite')?'tombol Buat Ajakan Sesi di kartu rekomendasi':'jalur lain'),
   mc:{q:'Pilihan Level (Beginner/Intermediate/Advanced) di ajakan menurutmu…',o:['Perlu','Tidak perlu','Tidak tahu fungsinya'],a:-1},
   open:[{q:'Ada informasi yang kamu butuhkan di formulir ajakan ini tapi tidak ada?',ph:'Tulis "tidak ada" kalau memang tidak ada'}]},
  {id:'t12',kode:'C3.2',title:'Jawab ajakan',start:'02A',min:2,sec:20,
@@ -64,11 +64,11 @@ window.TASKS=[
   mc:{q:'Apakah jawaban "Mungkin" ikut dihitung supaya sesi jadi Terkonfirmasi?',o:['Ya, ikut dihitung','Tidak, hanya "Ikut" yang dihitung','Tidak tahu'],a:1},
   open:[{q:'Kalau sampai H-1 kamu masih "Mungkin", jawabanmu otomatis jadi "Tidak". Menurutmu aturan ini adil? Kenapa?',ph:'Tulis singkat'}]},
  {id:'t13',kode:'C3.3',title:'Booking gym tanpa ajakan',start:'02A',min:5,sec:60,
-  scn:'Kamu mau manjat berdua dengan satu teman (jadi 2 orang) di Boulder Gym Kemang, Sabtu 13 Des jam 13:00–16:00. Tidak perlu bikin ajakan ke grup — booking slot gym-nya saja.',
+  scn:'Kamu mau manjat berdua dengan satu teman (jadi 2 orang) di Boulder Gym (Kemang), Sabtu 13 Des jam 13:00–16:00. Tidak perlu bikin ajakan ke grup — booking slot gym-nya saja dan bayar pakai GoPay.',
   goal:s=>s.v('Booking/pribadi ada')===true||s.v('Booking/pribadi ada')==='true',
-  check:s=>{ const B='12A Booking/'; const ok=s.v(B+'gym nama')==='Boulder Gym Kemang'&&s.v(B+'tanggal')==='Sab, 13 Des'&&s.v(B+'jam')==='13:00–16:00'&&s.v(B+'jumlah')==='2 orang'; return 'Isian tepat: '+(ok?'Ya':'Tidak')+' ('+[s.v(B+'gym nama')||'-',s.v(B+'tanggal'),s.v(B+'jam'),s.v(B+'jumlah')].join(' • ')+') • lewat '+(s.taps.includes('Card_Quick_Booking')?'kartu "Booking gym aja" di Beranda':(s.taps.includes('Btn_8_Booking')?'tab Jadwal → + Booking Gym':'jalur lain')); },
-  mc:{q:'Booking gym ini dibayar di mana?',o:['Langsung di aplikasi','Di kasir gym saat datang','Tidak tahu'],a:1},
-  open:[{q:'Kalau manjat bareng grup, kamu lebih suka booking gym sekalian saat buat ajakan, atau nanti setelah jelas siapa yang ikut? Kenapa?',ph:'Tulis singkat'}]}
+  check:s=>{ const B='13 Booking/'; const ok=s.v(B+'gym')==='Boulder Gym'&&s.v(B+'tanggal')==='Sab, 13 Des 2026'&&s.v(B+'jam')==='13:00–16:00'&&s.v(B+'jumlah')==='2 orang'&&s.v('13 Bayar/metode')==='GoPay'; return 'Isian tepat: '+(ok?'Ya':'Tidak')+' ('+[s.v(B+'gym')||'-',s.v(B+'tanggal'),s.v(B+'jam'),s.v(B+'jumlah'),s.v('13 Bayar/metode')||'-'].join(' • ')+') • lewat '+(s.taps.includes('Tab_Gym')?'tab Gym di menu bawah':(s.taps.includes('Card_Quick_Booking')?'kartu "Booking gym" di Beranda':(s.taps.includes('Btn_8_Booking')?'tab Jadwal → + Booking Gym':'jalur lain'))); },
+  mc:{q:'Setelah membayar, di mana kamu bisa melihat e-tiket booking ini lagi?',o:['Di tab Jadwal','Di tab Profil','Tidak tahu'],a:0},
+  open:[{q:'Untuk sesi bareng grup, booking gym baru bisa dilakukan setelah sesi terkonfirmasi, dan tiap peserta bisa bayar bagiannya sendiri. Menurutmu ini masuk akal? Kenapa?',ph:'Tulis singkat'}]}
 ];
 /* Pertanyaan akhir (singkat) */
 /* Hambatan setelah tiap tugas (boleh pilih lebih dari satu) */

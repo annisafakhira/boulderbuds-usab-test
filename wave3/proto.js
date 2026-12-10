@@ -97,7 +97,7 @@ function build(t,par,lay,altOf){
 function buildText(el,t,sh){ const s=el.style; s.display='flex'; s.flexDirection='column'; s.justifyContent={T:'flex-start',C:'center',B:'flex-end'}[t.av]||'flex-start';
   const inn=document.createElement('div'); el.appendChild(inn); const nowrap=sh==='H';
   inn.style.whiteSpace=nowrap?'pre':'pre-wrap'; inn.style.textAlign={L:'left',C:'center',R:'right',J:'justify'}[t.ah]||'left';
-  const f0=t.sg[0]; styleSeg(inn,f0);
+  const f0=t.sg[0]||{ff:'Inter',fs:'Regular',z:12}; styleSeg(inn,f0);
   if(t.tr){ inn.style.overflow='hidden'; if(t.tr===1&&nowrap){ inn.style.textOverflow='ellipsis'; } else { inn.style.display='-webkit-box'; inn.style.webkitBoxOrient='vertical'; inn.style.webkitLineClamp=String(t.tr); } }
   el._inn=inn; setText(el,null); }
 function styleSeg(e,g){ const s=e.style; s.fontFamily='"'+g.ff+'",sans-serif'; s.fontWeight=WT[g.fs]||400; s.fontSize=g.z+'px'; s.lineHeight=g.lh!=null?g.lh+'px':String(LHA[g.ff]||1.2); if(g.ls) s.letterSpacing=g.ls+'px';
