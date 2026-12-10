@@ -7,8 +7,8 @@
 <link rel="icon" href="b27f79a20d.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="proto.css?v=w3n">
-<link rel="stylesheet" href="app.css?v=w3n">
+<link rel="stylesheet" href="proto.css?v=w3p">
+<link rel="stylesheet" href="app.css?v=w3p">
 </head>
 <body>
 
@@ -22,6 +22,11 @@
       <li>Yang diuji aplikasinya, <b>bukan kamu</b>. Tidak ada jawaban salah.</li>
       <li>Waktu dihitung per tugas, mulai saat kamu tekan <b>Mulai</b>.</li>
     </ul>
+    <div class="resume" id="fResume" style="display:none">
+      <p>Di perangkat ini ada sesi yang belum selesai atas nama <b id="rNama"></b> (<span id="rProg"></span> tugas).</p>
+      <button class="btn big" id="rGo">Lanjutkan sebagai <span id="rNama2"></span></button>
+      <button class="linkbtn" id="rNew">Bukan kamu? Isi namamu di bawah untuk mulai baru</button>
+    </div>
     <label class="lbl" for="fNama">Nama / inisial</label>
     <input id="fNama" autocomplete="off" placeholder="mis. Raka">
     <label class="lbl" for="fUmur">Umur</label>
@@ -119,9 +124,9 @@
 
 <div class="toast" id="toast"></div>
 
-<script src="data.js?v=w3n"></script>
-<script src="proto.js?v=w3n"></script>
-<script src="tasks.js?v=w3n"></script>
-<script src="app.js?v=w3n"></script>
+<script src="data.js?v=w3p"></script>
+<script src="proto.js?v=w3p"></script>
+<script src="tasks.js?v=w3p"></script>
+<script src="app.js?v=w3p"></script>
 </body>
 </html>

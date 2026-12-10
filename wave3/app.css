@@ -136,3 +136,5 @@ table.res th{background:var(--bg);position:sticky;top:0;font-size:11px;text-tran
  .modal.side.mini .ptog{background:var(--or);color:#fff}
  .modal.side .pnote{display:none}
 }
+
+.resume{background:var(--bg);border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;margin:18px 0 4px}.resume p{margin:0;font-size:14px;color:var(--ink2);line-height:1.45}.resume .btn.big{margin-top:12px}.resume .linkbtn{margin-top:10px}

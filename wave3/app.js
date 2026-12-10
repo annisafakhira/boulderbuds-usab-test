@@ -201,5 +201,12 @@ async function sync1(sid){ if(!/^https:/.test(SHEET_URL)) return false; if(/^(lo
 
 /* ---------- mulai ---------- */
 const s0=sess();
-if(s0&&!s0.end){ renderList(); view('vList'); } else { if(s0&&s0.end){ renderThanks(); view('vThanks'); } else view('vHome'); }
+/* selalu mulai dari layar nama: perangkat bisa dipakai bergantian, jadi responden baru tidak boleh "mewarisi" nama orang sebelumnya */
+if(s0&&!s0.end){ const n=DB.results.filter(r=>r.sesi===s0.id).map(r=>r.task).filter((v,i,a)=>a.indexOf(v)===i).length;
+  $('rNama').textContent=$('rNama2').textContent=s0.nama; $('rProg').textContent=n+'/'+T.length; $('fResume').style.display='';
+  $('rGo').onclick=()=>{ renderList(); view('vList'); };
+  $('rNew').onclick=()=>{ $('fResume').style.display='none'; DB.cur=null; save(); $('fNama').focus(); };
+  view('vHome'); }
+else if(s0&&s0.end&&(DB.pending||[]).includes(s0.id)){ renderThanks(); view('vThanks'); }
+else { DB.cur=null; save(); view('vHome'); }
 })();
