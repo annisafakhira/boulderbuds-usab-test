@@ -181,7 +181,9 @@ function openRes(){
 
 /* ---------- kirim otomatis ke Google Sheets ---------- */
 const lab=(o,cols)=>{ const x={}; cols.forEach(c=>{ const v=o[c[0]]; x[c[1]]=v==null?'':v; }); return x; };
-async function sync(sid){ if(!/^https:/.test(SHEET_URL)) return false; if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return true; const s=DB.sessions.find(x=>x.id===sid); if(!s) return false;
+let syncQ=Promise.resolve();
+function sync(sid){ const p=syncQ.then(()=>sync1(sid)); syncQ=p.catch(()=>{}); return p; }
+async function sync1(sid){ if(!/^https:/.test(SHEET_URL)) return false; if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return true; const s=DB.sessions.find(x=>x.id===sid); if(!s) return false;
   DB.pending=(DB.pending||[]).filter(x=>x!==sid).concat(sid); save();
   const items=[{sheet:'Responden',row:lab(sRow(s),SCOLS)}].concat(DB.results.filter(r=>r.sesi===sid).map(r=>({sheet:'Tugas',row:lab(tRow(r),TCOLS)})));
   const body=JSON.stringify({k:'bb14',items});
